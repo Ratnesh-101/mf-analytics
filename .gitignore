@@ -6,3 +6,4 @@ __pycache__/
 logs/
 asi/in/
 asi/out/*.err
+nebius/out/*.err

@@ -1,0 +1,11 @@
+# Crontab fields: minute hour day-of-month month day-of-week command
+# 0 = minute 00; 20 = 20:00 (8 PM); first * = every day of the month;
+# second * = every month; 1-5 = Monday through Friday.
+# The schedule uses the machine's local timezone.
+
+# Installation:
+# 1. Replace every /path/to/mf-analytics with the project's absolute path.
+# 2. Create the logs directory before installing this entry.
+# 3. Run `crontab -e`, paste the entry below, save, and verify with `crontab -l`.
+
+0 20 * * 1-5 /path/to/mf-analytics/venv/bin/python /path/to/mf-analytics/scripts/scheduled_nav_refresh.py --run-etl >> /path/to/mf-analytics/logs/cron_nav.log 2>&1
