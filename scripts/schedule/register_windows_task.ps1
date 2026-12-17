@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$Register
 )
@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $PythonExe = Join-Path $ProjectRoot "venv\Scripts\python.exe"
-$TaskName = "BluestockMF_NavRefresh"
+$TaskName = "Ratnesh_BluestockMF_NavRefresh"
 $Arguments = "scripts\scheduled_nav_refresh.py --run-etl"
 $Description = "Refresh mutual fund NAV data and run the ETL pipeline on weekdays."
 
@@ -53,3 +53,4 @@ Register-ScheduledTask `
 
 Write-Host "Registered scheduled task '$TaskName'."
 Write-Host "It will run Monday through Friday at 8:00 PM in the current user's context."
+

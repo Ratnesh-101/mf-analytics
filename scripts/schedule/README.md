@@ -1,4 +1,4 @@
-# Weekday NAV Refresh Scheduler
+﻿# Weekday NAV Refresh Scheduler
 
 The scheduler incrementally fetches all configured schemes from mfapi.in, appends only new NAV dates, and rebuilds `data/raw/live_nav_all.csv`. Both schedules run at **8:00 PM local time, Monday through Friday**, and pass `--run-etl` so the ETL pipeline runs after a full or partial refresh.
 
@@ -24,7 +24,7 @@ For a one-time manual cron test, run the same Python command directly before wai
 
 ## Windows: Task Scheduler
 
-The PowerShell script creates a task named `BluestockMF_NavRefresh`. It expects the virtual environment at `venv\Scripts\python.exe` and uses the project root as the working directory.
+The PowerShell script creates a task named `Ratnesh_BluestockMF_NavRefresh`. It expects the virtual environment at `venv\Scripts\python.exe` and uses the project root as the working directory.
 
 From the project root, inspect the configuration without changing the system:
 
@@ -83,3 +83,4 @@ Windows Task Scheduler and manual runs write scheduler details to the rotating s
 | `0` | Every scheme succeeded, or the run was skipped by the weekend guard. |
 | `1` | Partial refresh: at least one scheme succeeded and at least one failed; a successful ETL run does not change this status. |
 | `2` | Every scheme failed, rebuilding `live_nav_all.csv` failed, or a requested ETL run failed. |
+
