@@ -7,12 +7,12 @@ RAW_DIR = BASE_DIR / "data" / "raw"
 API_URL = "https://api.mfapi.in/mf/{code}"
 
 SCHEMES = {
-    "125497": "HDFC Top 100 Direct",
-    "119551": "SBI Bluechip",
-    "120503": "ICICI Bluechip",
-    "118632": "Nippon Large Cap",
-    "119092": "Axis Bluechip",
-    "120841": "Kotak Bluechip",
+    "119018": "HDFC Large Cap",
+    "119598": "SBI Large Cap",
+    "120586": "ICICI Prudential Large Cap",
+    "118632": "Nippon India Large Cap",
+    "120465": "Axis Large Cap",
+    "120152": "Kotak Large Cap",
 }
 
 
