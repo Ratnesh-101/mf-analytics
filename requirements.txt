@@ -8,3 +8,5 @@ requests
 scipy
 jupyter
 kaleido
+python-pptx
+reportlab

@@ -313,8 +313,8 @@ display(
 # ## 6. Fund Recommender
 
 # %%
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
 
 from recommender import recommend
 

@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 API_URL = "https://api.mfapi.in/mf/{code}"
 
@@ -70,6 +70,7 @@ def main() -> None:
         combined.to_csv(RAW_DIR / "live_nav_all.csv", index=False)
 
     print(f"\nFailed codes: {failed_codes}")
+    return failed_codes
 
 
 if __name__ == "__main__":

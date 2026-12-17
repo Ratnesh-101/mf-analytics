@@ -2,11 +2,11 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import create_engine, event, text
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 SCHEMA_PATH = BASE_DIR / "sql" / "schema.sql"
-DB_PATH = BASE_DIR / "bluestock_mf.db"
+DB_PATH = BASE_DIR / "data" / "db" / "bluestock_mf.db"
 
 
 def to_date_key(series: pd.Series) -> pd.Series:
@@ -35,6 +35,7 @@ def build_dim_date(date_series_list: list[pd.Series]) -> pd.DataFrame:
 
 
 def main() -> None:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     if DB_PATH.exists():
         DB_PATH.unlink()
 

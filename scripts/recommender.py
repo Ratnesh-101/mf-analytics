@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent.parent
 SCORECARD_PATH = BASE / "data" / "processed" / "fund_scorecard.csv"
 PERFORMANCE_PATH = BASE / "data" / "processed" / "07_scheme_performance.csv"
 
