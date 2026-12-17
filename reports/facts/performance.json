@@ -1,0 +1,271 @@
+{
+  "scorecard_weights_pct": {
+    "cagr_3yr": 30,
+    "sharpe": 25,
+    "alpha_annual": 20,
+    "inverse_expense_ratio": 15,
+    "inverse_max_drawdown": 10
+  },
+  "rf_rate_pct": 6.5,
+  "top10_funds": [
+    {
+      "rank": 1,
+      "scheme_name": "Mirae Asset Large Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 31.5,
+      "sharpe": 1.45,
+      "alpha_annual_pct": 26.98,
+      "expense_ratio_pct": 1.46,
+      "max_drawdown_pct": -11.27,
+      "score": 84.75
+    },
+    {
+      "rank": 2,
+      "scheme_name": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 33.76,
+      "sharpe": 1.09,
+      "alpha_annual_pct": 27.2,
+      "expense_ratio_pct": 1.38,
+      "max_drawdown_pct": -16.22,
+      "score": 82.25
+    },
+    {
+      "rank": 3,
+      "scheme_name": "ICICI Pru Midcap Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 29.65,
+      "sharpe": 1.18,
+      "alpha_annual_pct": 29.26,
+      "expense_ratio_pct": 1.36,
+      "max_drawdown_pct": -18.19,
+      "score": 82.25
+    },
+    {
+      "rank": 4,
+      "scheme_name": "Kotak Flexicap Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 25.41,
+      "sharpe": 1.31,
+      "alpha_annual_pct": 27.33,
+      "expense_ratio_pct": 1.45,
+      "max_drawdown_pct": -12.97,
+      "score": 79.75
+    },
+    {
+      "rank": 5,
+      "scheme_name": "Axis Midcap Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 36.24,
+      "sharpe": 1.0,
+      "alpha_annual_pct": 26.08,
+      "expense_ratio_pct": 1.38,
+      "max_drawdown_pct": -20.96,
+      "score": 77.0
+    },
+    {
+      "rank": 6,
+      "scheme_name": "ICICI Pru Bluechip Fund - Direct - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 27.89,
+      "sharpe": 1.03,
+      "alpha_annual_pct": 21.19,
+      "expense_ratio_pct": 0.8,
+      "max_drawdown_pct": -12.59,
+      "score": 76.25
+    },
+    {
+      "rank": 7,
+      "scheme_name": "SBI Bluechip Fund - Regular Plan - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 28.19,
+      "sharpe": 1.21,
+      "alpha_annual_pct": 23.2,
+      "expense_ratio_pct": 1.54,
+      "max_drawdown_pct": -15.01,
+      "score": 74.81
+    },
+    {
+      "rank": 8,
+      "scheme_name": "ABSL Frontline Equity Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 32.73,
+      "sharpe": 1.03,
+      "alpha_annual_pct": 21.4,
+      "expense_ratio_pct": 1.6,
+      "max_drawdown_pct": -11.29,
+      "score": 72.69
+    },
+    {
+      "rank": 9,
+      "scheme_name": "SBI Small Cap Fund - Regular Plan - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 28.08,
+      "sharpe": 0.95,
+      "alpha_annual_pct": 30.34,
+      "expense_ratio_pct": 1.43,
+      "max_drawdown_pct": -28.71,
+      "score": 71.12
+    },
+    {
+      "rank": 10,
+      "scheme_name": "Mirae Asset Tax Saver Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 23.39,
+      "sharpe": 1.23,
+      "alpha_annual_pct": 28.27,
+      "expense_ratio_pct": 1.6,
+      "max_drawdown_pct": -16.4,
+      "score": 69.94
+    }
+  ],
+  "bottom3_funds": [
+    {
+      "rank": 40,
+      "scheme_name": "HDFC Top 100 Fund - Regular Plan - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": 0.16,
+      "sharpe": -0.2,
+      "score": 12.88
+    },
+    {
+      "rank": 39,
+      "scheme_name": "UTI Mid Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": -1.99,
+      "sharpe": -0.21,
+      "score": 13.56
+    },
+    {
+      "rank": 38,
+      "scheme_name": "Axis Small Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "cagr_3yr_pct": -11.22,
+      "sharpe": -0.08,
+      "score": 17.25
+    }
+  ],
+  "house_summary": [
+    {
+      "fund_house": "SBI Mutual Fund",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.02,
+      "mean_score": 54.22,
+      "latest_aum_lakh_crore": 12.5,
+      "aum_cagr_pct": 21.33
+    },
+    {
+      "fund_house": "ICICI Prudential MF",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.15,
+      "mean_score": 62.7,
+      "latest_aum_lakh_crore": 10.74,
+      "aum_cagr_pct": 24.98
+    },
+    {
+      "fund_house": "HDFC Mutual Fund",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.04,
+      "mean_score": 45.82,
+      "latest_aum_lakh_crore": 9.3,
+      "aum_cagr_pct": 22.44
+    },
+    {
+      "fund_house": "Nippon India MF",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.04,
+      "mean_score": 50.21,
+      "latest_aum_lakh_crore": 7.0,
+      "aum_cagr_pct": 28.89
+    },
+    {
+      "fund_house": "Kotak Mahindra MF",
+      "n_funds": 4,
+      "mean_expense_ratio_pct": 1.3,
+      "mean_score": 47.16,
+      "latest_aum_lakh_crore": 5.8,
+      "aum_cagr_pct": 22.59
+    },
+    {
+      "fund_house": "Aditya Birla Sun Life MF",
+      "n_funds": 3,
+      "mean_expense_ratio_pct": 1.31,
+      "mean_score": 42.54,
+      "latest_aum_lakh_crore": 4.6,
+      "aum_cagr_pct": 14.36
+    },
+    {
+      "fund_house": "UTI Mutual Fund",
+      "n_funds": 3,
+      "mean_expense_ratio_pct": 1.57,
+      "mean_score": 39.75,
+      "latest_aum_lakh_crore": 4.1,
+      "aum_cagr_pct": 16.65
+    },
+    {
+      "fund_house": "Axis Mutual Fund",
+      "n_funds": 4,
+      "mean_expense_ratio_pct": 1.29,
+      "mean_score": 41.67,
+      "latest_aum_lakh_crore": 3.5,
+      "aum_cagr_pct": 9.38
+    },
+    {
+      "fund_house": "Mirae Asset MF",
+      "n_funds": 3,
+      "mean_expense_ratio_pct": 1.53,
+      "mean_score": 69.12,
+      "latest_aum_lakh_crore": 2.9,
+      "aum_cagr_pct": 31.08
+    },
+    {
+      "fund_house": "DSP Mutual Fund",
+      "n_funds": 3,
+      "mean_expense_ratio_pct": 1.56,
+      "mean_score": 58.54,
+      "latest_aum_lakh_crore": 2.3,
+      "aum_cagr_pct": 21.71
+    }
+  ],
+  "reported_vs_computed": {
+    "spearman_cagr_3yr": 0.18,
+    "spearman_sharpe": -0.22,
+    "mean_rating_top10": 4.5,
+    "mean_rating_bottom10": 4.4
+  },
+  "best_3yr_cagr": {
+    "scheme_name": "Axis Midcap Fund - Regular - Growth",
+    "cagr_3yr_pct": 36.24
+  },
+  "worst_3yr_cagr": {
+    "scheme_name": "Axis Small Cap Fund - Regular - Growth",
+    "cagr_3yr_pct": -11.22
+  },
+  "sharpe_top3": [
+    {
+      "rank": 1,
+      "scheme_name": "Mirae Asset Large Cap Fund - Regular - Growth",
+      "sharpe": 1.45,
+      "cagr_3yr_pct": 31.5
+    },
+    {
+      "rank": 4,
+      "scheme_name": "Kotak Flexicap Fund - Regular - Growth",
+      "sharpe": 1.31,
+      "cagr_3yr_pct": 25.41
+    },
+    {
+      "rank": 10,
+      "scheme_name": "Mirae Asset Tax Saver Fund - Regular - Growth",
+      "sharpe": 1.23,
+      "cagr_3yr_pct": 23.39
+    }
+  ],
+  "avg_expense_ratio_pct": 1.24,
+  "tracking_error_min_pct": 18.8,
+  "tracking_error_max_pct": 23.98,
+  "charts": {
+    "report_top10_scorecard": "Top 10 mutual funds by composite score",
+    "18_expense_vs_cagr": "Expense ratio vs 3-year CAGR across schemes"
+  }
+}

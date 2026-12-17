@@ -1,0 +1,98 @@
+{
+  "01_title": {
+    "n_funds": 40,
+    "tx_count": 32778,
+    "n_tables": 11
+  },
+  "02_agenda": {
+    "n_csvs": 10,
+    "n_funds": 40,
+    "n_tables": 11
+  },
+  "03_pipeline": {
+    "raw_rows": 87533,
+    "cleaned_rows": 105853,
+    "nav_filled": 18320,
+    "n_tables": 11
+  },
+  "04_quality": {
+    "raw_rows": 87533,
+    "nav_filled": 18320,
+    "failures": 0,
+    "n_tables": 11
+  },
+  "05_trends": {
+    "sbi_aum_lakh_crore_inr": 12.5,
+    "total_aum_lakh_crore_inr": 62.74,
+    "sbi_share_pct": 19.92,
+    "sip_peak_crore_inr": 31002.0,
+    "sip_growth_pct": 169.18
+  },
+  "06_flows": {
+    "cat_n_months": 12,
+    "top_cat": "Liquid",
+    "top_cat_crore_inr": 451275.0,
+    "bottom_cat": "ELSS",
+    "bottom_cat_crore_inr": 6080.0,
+    "top10_stocks_share_pct": 42.38
+  },
+  "07_investors": {
+    "tx_count": 32778,
+    "unique_investors": 5000,
+    "top_age_group": "26-35",
+    "top_age_pct": 41.07,
+    "top_sip_state": "Madhya Pradesh",
+    "top_sip_state_crore_inr": 2.07,
+    "kyc_pending_pct": 8.03
+  },
+  "08_scorecard": {
+    "top_fund": "Mirae Asset Large Cap Fund - Regular - Growth",
+    "top_score": 84.75,
+    "top_cagr_3yr_pct": 31.5,
+    "top_sharpe": 1.45
+  },
+  "09_benchmarks": {
+    "te_min_pct": 18.8,
+    "te_max_pct": 23.98,
+    "mapped_funds": 37,
+    "beating_funds": 17,
+    "beating_pct": 45.95
+  },
+  "10_risk": {
+    "worst_var_fund": "SBI Small Cap Fund - Direct Plan - Growth",
+    "var_95_pct": -2.69,
+    "cvar_95_pct": -3.24,
+    "rolling_window_days": 90
+  },
+  "11_concentration": {
+    "hhi_n_funds": 34,
+    "most_conc_fund": "Axis Bluechip Fund - Regular - Growth",
+    "most_conc_hhi": 2967.69,
+    "least_conc_fund": "UTI Mid Cap Fund - Regular - Growth",
+    "least_conc_hhi": 1240.2
+  },
+  "12_cohorts": {
+    "n_sip_investors": 1362,
+    "at_risk_pct": 97.8,
+    "median_gap_days": 64.69,
+    "cohort_2024_investors": 4803
+  },
+  "13_recommender": {
+    "rf_rate_pct": 6.5,
+    "low_top": "ICICI Pru Liquid Fund - Regular - Growth",
+    "mod_top": "Mirae Asset Large Cap Fund - Regular - Growth",
+    "high_top": "Mirae Asset Tax Saver Fund - Regular - Growth"
+  },
+  "14_caveats": {
+    "nav_years": 4.4,
+    "median_abs_beta": 0.02,
+    "aum_snapshots": 9,
+    "cat_months": 12,
+    "unmapped_funds": 3
+  },
+  "15_conclusions": {
+    "folio_multiple": 1.97,
+    "sip_peak_crore_inr": 31002.0,
+    "sbi_share_pct": 19.92
+  }
+}

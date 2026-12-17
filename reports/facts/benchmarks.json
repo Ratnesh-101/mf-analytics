@@ -1,0 +1,170 @@
+{
+  "index_stats": [
+    {
+      "index_name": "BSE_SMALLCAP",
+      "n_days": 1149,
+      "total_return_full_pct": 195.12,
+      "total_return_3yr_pct": 154.03,
+      "cagr_full_pct": 26.79,
+      "cagr_3yr_pct": 36.45,
+      "ann_volatility_pct": 22.14,
+      "max_drawdown_pct": -20.26
+    },
+    {
+      "index_name": "CRISIL_GILT",
+      "n_days": 1149,
+      "total_return_full_pct": 58.7,
+      "total_return_3yr_pct": 48.31,
+      "cagr_full_pct": 10.66,
+      "cagr_3yr_pct": 14.04,
+      "ann_volatility_pct": 4.13,
+      "max_drawdown_pct": -3.02
+    },
+    {
+      "index_name": "CRISIL_LIQUID",
+      "n_days": 1149,
+      "total_return_full_pct": 33.51,
+      "total_return_3yr_pct": 21.14,
+      "cagr_full_pct": 6.54,
+      "cagr_3yr_pct": 6.6,
+      "ann_volatility_pct": 0.52,
+      "max_drawdown_pct": -0.11
+    },
+    {
+      "index_name": "NIFTY100",
+      "n_days": 1149,
+      "total_return_full_pct": 10.79,
+      "total_return_3yr_pct": 24.26,
+      "cagr_full_pct": 2.27,
+      "cagr_3yr_pct": 7.51,
+      "ann_volatility_pct": 12.89,
+      "max_drawdown_pct": -33.0
+    },
+    {
+      "index_name": "NIFTY50",
+      "n_days": 1149,
+      "total_return_full_pct": 5.86,
+      "total_return_3yr_pct": -23.66,
+      "cagr_full_pct": 1.26,
+      "cagr_3yr_pct": -8.6,
+      "ann_volatility_pct": 12.87,
+      "max_drawdown_pct": -34.61
+    },
+    {
+      "index_name": "NIFTY500",
+      "n_days": 1149,
+      "total_return_full_pct": 153.96,
+      "total_return_3yr_pct": 103.49,
+      "cagr_full_pct": 22.68,
+      "cagr_3yr_pct": 26.72,
+      "ann_volatility_pct": 13.87,
+      "max_drawdown_pct": -8.96
+    },
+    {
+      "index_name": "NIFTY_MIDCAP150",
+      "n_days": 1149,
+      "total_return_full_pct": 237.01,
+      "total_return_3yr_pct": 91.96,
+      "cagr_full_pct": 30.53,
+      "cagr_3yr_pct": 24.28,
+      "ann_volatility_pct": 17.83,
+      "max_drawdown_pct": -16.85
+    }
+  ],
+  "fund_vs_own_benchmark_by_group": [
+    {
+      "index_name": "BSE_SMALLCAP",
+      "n_funds": 6,
+      "n_beating": 0,
+      "beat_share_pct": 0.0
+    },
+    {
+      "index_name": "CRISIL_GILT",
+      "n_funds": 2,
+      "n_beating": 0,
+      "beat_share_pct": 0.0
+    },
+    {
+      "index_name": "CRISIL_LIQUID",
+      "n_funds": 3,
+      "n_beating": 1,
+      "beat_share_pct": 33.33
+    },
+    {
+      "index_name": "NIFTY100",
+      "n_funds": 14,
+      "n_beating": 12,
+      "beat_share_pct": 85.71
+    },
+    {
+      "index_name": "NIFTY50",
+      "n_funds": 2,
+      "n_beating": 2,
+      "beat_share_pct": 100.0
+    },
+    {
+      "index_name": "NIFTY500",
+      "n_funds": 4,
+      "n_beating": 0,
+      "beat_share_pct": 0.0
+    },
+    {
+      "index_name": "NIFTY_MIDCAP150",
+      "n_funds": 6,
+      "n_beating": 2,
+      "beat_share_pct": 33.33
+    }
+  ],
+  "overall_mapped_funds_count": 37,
+  "overall_beating_count": 17,
+  "overall_beating_pct": 45.95,
+  "unmapped_funds": [
+    {
+      "scheme_name": "HDFC Short Term Debt Fund - Regular - Growth",
+      "benchmark": "CRISIL Short Term Bond Index"
+    },
+    {
+      "scheme_name": "Axis Midcap Fund - Regular - Growth",
+      "benchmark": "NIFTY Midcap 50 TRI"
+    },
+    {
+      "scheme_name": "Mirae Asset Emerging Bluechip Fund - Regular - Growth",
+      "benchmark": "NIFTY Large Midcap 250 TRI"
+    }
+  ],
+  "tracking_error_top5": [
+    {
+      "fund": "Mirae Asset Large Cap Fund - Regular - Growth",
+      "benchmark": "NIFTY50",
+      "tracking_error_pct": 19.19
+    },
+    {
+      "fund": "Mirae Asset Large Cap Fund - Regular - Growth",
+      "benchmark": "NIFTY100",
+      "tracking_error_pct": 18.8
+    },
+    {
+      "fund": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "benchmark": "NIFTY50",
+      "tracking_error_pct": 22.82
+    },
+    {
+      "fund": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "benchmark": "NIFTY100",
+      "tracking_error_pct": 22.5
+    },
+    {
+      "fund": "ICICI Pru Midcap Fund - Regular - Growth",
+      "benchmark": "NIFTY50",
+      "tracking_error_pct": 22.84
+    }
+  ],
+  "nifty50_3yr_total_return_pct": -25.0,
+  "nifty100_3yr_total_return_pct": 24.26,
+  "top5_funds_avg_3yr_cagr_pct": 31.31,
+  "median_abs_beta": 0.02,
+  "median_r_squared": 0.0,
+  "charts": {
+    "benchmark_comparison": "Top-5 funds vs NIFTY50 and NIFTY100"
+  }
+}

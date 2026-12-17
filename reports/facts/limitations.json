@@ -1,0 +1,45 @@
+{
+  "caveats": [
+    {
+      "topic": "NAV history length",
+      "fact": "4.40 years (2022-01-03 to 2026-05-29), so 5-year CAGR cannot be computed from NAVs."
+    },
+    {
+      "topic": "AUM snapshot count",
+      "fact": "9 snapshot dates (2022-03-31 to 2025-12-31)."
+    },
+    {
+      "topic": "Category-flow window",
+      "fact": "12 monthly observations (2024-04-01 to 2025-03-01)."
+    },
+    {
+      "topic": "Transaction date range",
+      "fact": "2024-01-01 to 2025-05-30 across 32,778 records."
+    },
+    {
+      "topic": "Median |beta| and R-squared",
+      "fact": "Median |beta| is 0.02 and median R-squared is 0.00; fund NAVs behave unlike the benchmark indices."
+    },
+    {
+      "topic": "NIFTY50 3-yr total change vs top-5 CAGR",
+      "fact": "NIFTY50 3-yr total return is -25.00% (-9.14% CAGR) vs 31.31% mean 3-yr CAGR for top-5 funds."
+    },
+    {
+      "topic": "SIP median gap",
+      "fact": "Median inter-SIP gap is 64.69 days (97.80% flagged at >35 days) due to irregular transaction spacing."
+    },
+    {
+      "topic": "Scheme-code mismatch",
+      "fact": "Scheme codes in 01_fund_master.csv (40 schemes) differ from live AMFI codes in live_nav_all.csv (6 funds)."
+    },
+    {
+      "topic": "Constant risk-free rate",
+      "fact": "Sharpe, Sortino, and alpha assume a constant 6.5% annual risk-free rate."
+    },
+    {
+      "topic": "Unmapped benchmark funds",
+      "fact": "3 funds in 01_fund_master.csv have benchmarks not present in 10_benchmark_indices.csv."
+    }
+  ],
+  "charts": {}
+}

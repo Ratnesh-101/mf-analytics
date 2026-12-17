@@ -1,0 +1,228 @@
+{
+  "files": [
+    {
+      "file": "01_fund_master.csv",
+      "rows": 40,
+      "columns": 15,
+      "period": "1996-09-11 to 2015-12-28 (launch)"
+    },
+    {
+      "file": "02_nav_history.csv",
+      "rows": 64320,
+      "columns": 4,
+      "period": "2022-01-03 to 2026-05-29"
+    },
+    {
+      "file": "03_aum_by_fund_house.csv",
+      "rows": 90,
+      "columns": 5,
+      "period": "2022-03-31 to 2025-12-31 (9 dates)"
+    },
+    {
+      "file": "04_monthly_sip_inflows.csv",
+      "rows": 48,
+      "columns": 6,
+      "period": "2022-01-01 to 2025-12-01 (48 mos)"
+    },
+    {
+      "file": "05_category_inflows.csv",
+      "rows": 144,
+      "columns": 3,
+      "period": "2024-04-01 to 2025-03-01 (12 mos)"
+    },
+    {
+      "file": "06_industry_folio_count.csv",
+      "rows": 21,
+      "columns": 6,
+      "period": "2022-01-01 to 2025-12-01"
+    },
+    {
+      "file": "07_scheme_performance.csv",
+      "rows": 40,
+      "columns": 21,
+      "period": "Snapshot (40 schemes)"
+    },
+    {
+      "file": "08_investor_transactions.csv",
+      "rows": 32778,
+      "columns": 13,
+      "period": "2024-01-01 to 2025-05-30"
+    },
+    {
+      "file": "09_portfolio_holdings.csv",
+      "rows": 322,
+      "columns": 8,
+      "period": "2025-12-31 (snapshot)"
+    },
+    {
+      "file": "10_benchmark_indices.csv",
+      "rows": 8050,
+      "columns": 3,
+      "period": "2022-01-03 to 2026-05-29"
+    }
+  ],
+  "external_inputs": [
+    {
+      "item": "Live mfapi.in NAV pull (data/raw/live_nav_all.csv)",
+      "value": {
+        "n_funds": 6,
+        "total_rows": 20623,
+        "funds": [
+          {
+            "scheme_code": 118632,
+            "scheme_name": "Nippon India Large Cap Fund - Direct Plan - Growth Option",
+            "fund_house": "Nippon India Mutual Fund",
+            "rows": 3434,
+            "min_date": "2013-01-02",
+            "max_date": "2026-12-16",
+            "latest_nav": 107.7
+          },
+          {
+            "scheme_code": 119018,
+            "scheme_name": "HDFC Large Cap Fund - Direct Plan - Growth Option",
+            "fund_house": "HDFC Mutual Fund",
+            "rows": 3435,
+            "min_date": "2013-01-01",
+            "max_date": "2026-12-16",
+            "latest_nav": 1294.15
+          },
+          {
+            "scheme_code": 119598,
+            "scheme_name": "SBI Large Cap Fund - Direct Plan - Growth",
+            "fund_house": "SBI Mutual Fund",
+            "rows": 3444,
+            "min_date": "2013-01-02",
+            "max_date": "2026-12-16",
+            "latest_nav": 110.06
+          },
+          {
+            "scheme_code": 120152,
+            "scheme_name": "Kotak Large Cap Fund - Direct Plan - Growth",
+            "fund_house": "Kotak Mahindra Mutual Fund",
+            "rows": 3433,
+            "min_date": "2013-01-02",
+            "max_date": "2026-12-16",
+            "latest_nav": 693.99
+          },
+          {
+            "scheme_code": 120465,
+            "scheme_name": "Axis Large Cap Fund - Direct Plan - Growth Option",
+            "fund_house": "Axis Mutual Fund",
+            "rows": 3443,
+            "min_date": "2013-01-02",
+            "max_date": "2026-12-16",
+            "latest_nav": 75.74
+          },
+          {
+            "scheme_code": 120586,
+            "scheme_name": "ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund) - Direct Plan - Growth",
+            "fund_house": "ICICI Prudential Mutual Fund",
+            "rows": 3434,
+            "min_date": "2013-01-02",
+            "max_date": "2026-12-16",
+            "latest_nav": 126.21
+          }
+        ],
+        "scheme_renames_note": "Old scheme names in 01_fund_master.csv map to current API scheme names in live_nav_all.csv"
+      },
+      "why": "Used only for live-feed validation and scheme rename verification; NOT used in any analytics table."
+    },
+    {
+      "item": "Risk-free rate (Rf)",
+      "value": "6.5% per annum",
+      "why": "Set by project brief for Sharpe, Sortino, and Jensen alpha calculations."
+    },
+    {
+      "item": "Trading days per year",
+      "value": 252,
+      "why": "Standard annualisation convention for volatility, Sharpe, Sortino, alpha, and tracking error."
+    },
+    {
+      "item": "Sector HHI concentration bands",
+      "value": "<1500 Unconcentrated, 1500-2500 Moderate, >2500 Concentrated",
+      "why": "Rule-of-thumb thresholds adapted from antitrust market concentration guidelines."
+    },
+    {
+      "item": "T30 / B30 city-tier definition",
+      "value": "T30 = Top 30 cities by mutual fund AUM; B30 = Beyond Top 30 cities",
+      "why": "SEBI regulatory classification for geographic retail penetration."
+    },
+    {
+      "item": "Benchmark mapping (fund_master.benchmark -> index_name)",
+      "value": {
+        "mapping": {
+          "NIFTY 100 TRI": "NIFTY100",
+          "BSE 250 SmallCap TRI": "BSE_SMALLCAP",
+          "NIFTY Midcap 150 TRI": "NIFTY_MIDCAP150",
+          "NIFTY 500 TRI": "NIFTY500",
+          "CRISIL Liquid Fund AI Index": "CRISIL_LIQUID",
+          "CRISIL Dynamic Gilt Index": "CRISIL_GILT",
+          "NIFTY 50 TRI": "NIFTY50"
+        },
+        "unmapped_count": 3,
+        "unmapped_funds": "HDFC Short Term Debt Fund - Regular - Growth (CRISIL Short Term Bond Index), Axis Midcap Fund - Regular - Growth (NIFTY Midcap 50 TRI), Mirae Asset Emerging Bluechip Fund - Regular - Growth (NIFTY Large Midcap 250 TRI)"
+      },
+      "why": "Links scheme benchmarks in 01_fund_master.csv to indices in 10_benchmark_indices.csv; 3 funds lack a matching index."
+    }
+  ],
+  "database_tables": [
+    {
+      "table": "dim_fund",
+      "rows": 40
+    },
+    {
+      "table": "dim_date",
+      "rows": 1610
+    },
+    {
+      "table": "fact_nav",
+      "rows": 64320
+    },
+    {
+      "table": "fact_transactions",
+      "rows": 32778
+    },
+    {
+      "table": "fact_performance",
+      "rows": 40
+    },
+    {
+      "table": "fact_aum",
+      "rows": 90
+    },
+    {
+      "table": "fact_sip_inflows",
+      "rows": 48
+    },
+    {
+      "table": "fact_category_inflows",
+      "rows": 144
+    },
+    {
+      "table": "fact_industry_folios",
+      "rows": 21
+    },
+    {
+      "table": "fact_holdings",
+      "rows": 322
+    },
+    {
+      "table": "fact_benchmark",
+      "rows": 8050
+    }
+  ],
+  "schema_tables": [
+    "dim_fund",
+    "dim_date",
+    "fact_nav",
+    "fact_transactions",
+    "fact_performance",
+    "fact_aum",
+    "fact_sip_inflows",
+    "fact_category_inflows",
+    "fact_industry_folios",
+    "fact_holdings",
+    "fact_benchmark"
+  ],
+  "charts": {}
+}

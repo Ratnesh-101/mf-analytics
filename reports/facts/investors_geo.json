@@ -1,0 +1,111 @@
+{
+  "tx_count": 32778,
+  "unique_investors": 5000,
+  "tx_min_date": "2024-01-01",
+  "tx_max_date": "2025-05-30",
+  "tx_total_crore_inr": 352.16,
+  "tx_type_share_pct": {
+    "SIP": 60.15,
+    "Lumpsum": 24.7,
+    "Redemption": 15.15
+  },
+  "age_group_share_pct": {
+    "26-35": 41.07,
+    "36-45": 24.85,
+    "18-25": 15.0,
+    "46-55": 11.53,
+    "56+": 7.55
+  },
+  "gender_share_pct": {
+    "Male": 66.54,
+    "Female": 33.46
+  },
+  "t30_b30_tx_share_pct": {
+    "T30": 66.26,
+    "B30": 33.74
+  },
+  "t30_b30_sip_amount_share_pct": {
+    "T30": 66.72,
+    "B30": 33.28
+  },
+  "top5_states_by_sip_crore_inr": [
+    {
+      "state": "Madhya Pradesh",
+      "sip_crore_inr": 2.07
+    },
+    {
+      "state": "Punjab",
+      "sip_crore_inr": 2.01
+    },
+    {
+      "state": "Telangana",
+      "sip_crore_inr": 1.86
+    },
+    {
+      "state": "Tamil Nadu",
+      "sip_crore_inr": 1.84
+    },
+    {
+      "state": "Gujarat",
+      "sip_crore_inr": 1.84
+    }
+  ],
+  "kyc_verified_pct": 91.97,
+  "investor_extras": {
+    "median_income_by_age_group": {
+      "18-25": 5.4,
+      "26-35": 15.6,
+      "36-45": 36.2,
+      "46-55": 57.8,
+      "56+": 45.3
+    },
+    "median_income_by_city_tier": {
+      "B30": 19.4,
+      "T30": 19.9
+    },
+    "mean_sip_by_payment_mode": {
+      "Cheque": 11038.49,
+      "Mandate": 10828.52,
+      "Net Banking": 11028.27,
+      "UPI": 11179.5
+    },
+    "kyc_pending_pct_overall": 8.03,
+    "kyc_pending_pct_by_city_tier": {
+      "B30": 8.0,
+      "T30": 8.04
+    },
+    "top5_cities_by_sip_cr": [
+      {
+        "city": "Hyderabad",
+        "sip_cr": 1.86
+      },
+      {
+        "city": "Kolkata",
+        "sip_cr": 1.75
+      },
+      {
+        "city": "Gurugram",
+        "sip_cr": 1.49
+      },
+      {
+        "city": "Bhopal",
+        "sip_cr": 1.08
+      },
+      {
+        "city": "Amritsar",
+        "sip_cr": 1.06
+      }
+    ],
+    "redemption_share_of_total_amount_pct": 35.34,
+    "unique_investors": 5000
+  },
+  "charts": {
+    "05_age_group_pie": "Transaction share by age group",
+    "06_sip_amount_by_age_box": "SIP amount dispersion by age group",
+    "08_sip_by_state": "SIP volume across top states",
+    "09_t30_vs_b30_pie": "T30 vs B30 city-tier split",
+    "14_tx_type_mix": "Transaction type mix",
+    "16_sip_payment_mode": "SIP payment mode distribution",
+    "17_kyc_by_city_tier": "KYC status by city tier"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "aum_snapshots": [
+    {
+      "date": "2022-03-31",
+      "total_aum_lakh_crore_inr": 30.18,
+      "sbi_aum_lakh_crore_inr": 6.05,
+      "sbi_share_pct": 20.05
+    },
+    {
+      "date": "2022-09-30",
+      "total_aum_lakh_crore_inr": 30.9,
+      "sbi_aum_lakh_crore_inr": 6.3,
+      "sbi_share_pct": 20.39
+    },
+    {
+      "date": "2023-03-31",
+      "total_aum_lakh_crore_inr": 32.35,
+      "sbi_aum_lakh_crore_inr": 7.17,
+      "sbi_share_pct": 22.16
+    },
+    {
+      "date": "2023-09-30",
+      "total_aum_lakh_crore_inr": 37.42,
+      "sbi_aum_lakh_crore_inr": 8.45,
+      "sbi_share_pct": 22.58
+    },
+    {
+      "date": "2024-03-31",
+      "total_aum_lakh_crore_inr": 43.75,
+      "sbi_aum_lakh_crore_inr": 10.0,
+      "sbi_share_pct": 22.86
+    },
+    {
+      "date": "2024-09-30",
+      "total_aum_lakh_crore_inr": 47.27,
+      "sbi_aum_lakh_crore_inr": 10.8,
+      "sbi_share_pct": 22.85
+    },
+    {
+      "date": "2024-12-31",
+      "total_aum_lakh_crore_inr": 52.68,
+      "sbi_aum_lakh_crore_inr": 11.14,
+      "sbi_share_pct": 21.15
+    },
+    {
+      "date": "2025-03-31",
+      "total_aum_lakh_crore_inr": 54.47,
+      "sbi_aum_lakh_crore_inr": 12.5,
+      "sbi_share_pct": 22.95
+    },
+    {
+      "date": "2025-12-31",
+      "total_aum_lakh_crore_inr": 62.74,
+      "sbi_aum_lakh_crore_inr": 12.5,
+      "sbi_share_pct": 19.92
+    }
+  ],
+  "aum_earliest_date": "2022-03-31",
+  "aum_latest_date": "2025-12-31",
+  "total_aum_earliest_lakh_crore_inr": 30.18,
+  "total_aum_latest_lakh_crore_inr": 62.74,
+  "sbi_latest_lakh_crore_inr": 12.5,
+  "sbi_share_pct": 19.92,
+  "top5_fund_houses": [
+    {
+      "fund_house": "SBI Mutual Fund",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.02,
+      "mean_score": 54.22,
+      "latest_aum_lakh_crore": 12.5,
+      "aum_cagr_pct": 21.33
+    },
+    {
+      "fund_house": "ICICI Prudential MF",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.15,
+      "mean_score": 62.7,
+      "latest_aum_lakh_crore": 10.74,
+      "aum_cagr_pct": 24.98
+    },
+    {
+      "fund_house": "HDFC Mutual Fund",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.04,
+      "mean_score": 45.82,
+      "latest_aum_lakh_crore": 9.3,
+      "aum_cagr_pct": 22.44
+    },
+    {
+      "fund_house": "Nippon India MF",
+      "n_funds": 5,
+      "mean_expense_ratio_pct": 1.04,
+      "mean_score": 50.21,
+      "latest_aum_lakh_crore": 7.0,
+      "aum_cagr_pct": 28.89
+    },
+    {
+      "fund_house": "Kotak Mahindra MF",
+      "n_funds": 4,
+      "mean_expense_ratio_pct": 1.3,
+      "mean_score": 47.16,
+      "latest_aum_lakh_crore": 5.8,
+      "aum_cagr_pct": 22.59
+    }
+  ],
+  "sip_first_month": "2022-01-01",
+  "sip_first_crore_inr": 11517.0,
+  "sip_last_month": "2025-12-01",
+  "sip_last_crore_inr": 31002.0,
+  "sip_ath_month": "2025-12-01",
+  "sip_ath_crore_inr": 31002.0,
+  "sip_growth_pct": 169.18,
+  "sip_last_accounts_crore": 9.35,
+  "sip_last_aum_lakh_crore_inr": 15.9,
+  "folio_split": {
+    "first_month": "2022-01-01",
+    "last_month": "2025-12-01",
+    "first_values": {
+      "total_folios_crore": 13.26,
+      "equity_folios_crore": 9.28,
+      "debt_folios_crore": 1.86,
+      "hybrid_folios_crore": 0.8,
+      "others_folios_crore": 1.33
+    },
+    "last_values": {
+      "total_folios_crore": 26.12,
+      "equity_folios_crore": 18.28,
+      "debt_folios_crore": 3.66,
+      "hybrid_folios_crore": 1.57,
+      "others_folios_crore": 2.61
+    },
+    "first_share_pct": {
+      "equity": 69.98,
+      "debt": 14.03,
+      "hybrid": 6.03,
+      "others": 10.03
+    },
+    "last_share_pct": {
+      "equity": 69.98,
+      "debt": 14.01,
+      "hybrid": 6.01,
+      "others": 9.99
+    },
+    "growth_multiple": {
+      "total": 1.97,
+      "equity": 1.97,
+      "debt": 1.97,
+      "hybrid": 1.96,
+      "others": 1.96
+    }
+  },
+  "nifty50_yearly_returns_pct": {
+    "2022": 28.32,
+    "2023": 14.44,
+    "2024": -15.69,
+    "2025": -14.82,
+    "2026": -1.55
+  },
+  "nifty50_2024_peak_to_trough_pct": -24.47,
+  "charts": {
+    "01_nav_trend": "NAV trajectory across tracked schemes",
+    "02_aum_grouped_bar": "Fund house AUM across snapshot dates",
+    "13_sbi_aum_share": "SBI Mutual Fund share of tracked AUM",
+    "03_sip_inflow_trend": "Monthly industry SIP inflows",
+    "10_folio_growth": "Industry folio expansion over time"
+  }
+}

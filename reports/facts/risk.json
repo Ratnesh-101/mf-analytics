@@ -1,0 +1,149 @@
+{
+  "top10_var_cvar": [
+    {
+      "var_rank": 1,
+      "scheme_name": "SBI Small Cap Fund - Direct Plan - Growth",
+      "category": "Equity",
+      "var_95_pct": -2.69,
+      "cvar_95_pct": -3.24,
+      "var_99_pct": -3.61,
+      "worst_day_pct": -4.54
+    },
+    {
+      "var_rank": 2,
+      "scheme_name": "Axis Small Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -2.62,
+      "cvar_95_pct": -3.17,
+      "var_99_pct": -3.42,
+      "worst_day_pct": -4.84
+    },
+    {
+      "var_rank": 3,
+      "scheme_name": "ABSL Small Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -2.6,
+      "cvar_95_pct": -3.25,
+      "var_99_pct": -3.71,
+      "worst_day_pct": -5.18
+    },
+    {
+      "var_rank": 4,
+      "scheme_name": "Nippon India Small Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -2.54,
+      "cvar_95_pct": -3.23,
+      "var_99_pct": -3.55,
+      "worst_day_pct": -5.81
+    },
+    {
+      "var_rank": 5,
+      "scheme_name": "SBI Small Cap Fund - Regular Plan - Growth",
+      "category": "Equity",
+      "var_95_pct": -2.45,
+      "cvar_95_pct": -3.06,
+      "var_99_pct": -3.34,
+      "worst_day_pct": -4.52
+    },
+    {
+      "var_rank": 6,
+      "scheme_name": "DSP Small Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -2.35,
+      "cvar_95_pct": -3.1,
+      "var_99_pct": -3.68,
+      "worst_day_pct": -4.89
+    },
+    {
+      "var_rank": 7,
+      "scheme_name": "UTI Mid Cap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -1.92,
+      "cvar_95_pct": -2.33,
+      "var_99_pct": -2.55,
+      "worst_day_pct": -3.67
+    },
+    {
+      "var_rank": 8,
+      "scheme_name": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -1.9,
+      "cvar_95_pct": -2.35,
+      "var_99_pct": -2.54,
+      "worst_day_pct": -4.42
+    },
+    {
+      "var_rank": 9,
+      "scheme_name": "ICICI Pru Midcap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -1.89,
+      "cvar_95_pct": -2.43,
+      "var_99_pct": -2.75,
+      "worst_day_pct": -3.84
+    },
+    {
+      "var_rank": 10,
+      "scheme_name": "Axis Midcap Fund - Regular - Growth",
+      "category": "Equity",
+      "var_95_pct": -1.85,
+      "cvar_95_pct": -2.43,
+      "var_99_pct": -2.75,
+      "worst_day_pct": -4.08
+    }
+  ],
+  "worst_day_fund": {
+    "scheme_name": "SBI Small Cap Fund - Direct Plan - Growth",
+    "worst_day_pct": -4.54,
+    "var_95_pct": -2.69,
+    "cvar_95_pct": -3.24
+  },
+  "hhi_n_funds": 34,
+  "hhi_band_counts": {
+    "Moderate": 27,
+    "Concentrated": 4,
+    "Unconcentrated": 3
+  },
+  "hhi_most_concentrated": {
+    "scheme_name": "Axis Bluechip Fund - Regular - Growth",
+    "hhi_sector": 2967.69,
+    "top_sector": "IT",
+    "top_sector_weight_pct": 48.69
+  },
+  "hhi_least_concentrated": {
+    "scheme_name": "UTI Mid Cap Fund - Regular - Growth",
+    "hhi_sector": 1240.2,
+    "top_sector": "Consumer Goods",
+    "top_sector_weight_pct": 18.99
+  },
+  "rolling_sharpe_summary": {
+    "window_days": 90,
+    "n_top_funds": 5,
+    "overall_pct_days_below_zero": 27.22,
+    "per_fund": [
+      {
+        "amfi_code": 100033,
+        "pct_days_below_zero": 25.56
+      },
+      {
+        "amfi_code": 119094,
+        "pct_days_below_zero": 31.88
+      },
+      {
+        "amfi_code": 120505,
+        "pct_days_below_zero": 28.59
+      },
+      {
+        "amfi_code": 120843,
+        "pct_days_below_zero": 28.59
+      },
+      {
+        "amfi_code": 148567,
+        "pct_days_below_zero": 21.48
+      }
+    ]
+  },
+  "charts": {
+    "report_var_top10": "Daily 95% VaR and CVaR magnitudes for riskiest funds",
+    "rolling_sharpe": "Rolling 90-day Sharpe ratio across top-ranked schemes"
+  }
+}

@@ -104,7 +104,19 @@ python scripts/compute_metrics.py
 python scripts/recommender.py --risk Moderate
 ```
 
-### 4. Notebooks & Database
+### 4. Build the Report and Slides
+
+```bash
+python scripts/build_report.py --dump-facts   # writes reports/facts/*.json (all figures computed from the CSVs)
+python scripts/asi_materialize.py             # fills the prompt templates in asi/templates with those facts
+# run the ASI model over asi/in/*.md -> asi/out/*.md (narrative text per section)
+python scripts/asi_materialize.py --validate  # checks every number in the narrative against the facts
+python scripts/build_report.py                # renders reports/Final_Report.pdf and reports/Presentation.pptx
+```
+
+The narrative text is written by an LLM from the facts files only. Provenance and external assumptions (live mfapi.in pull, 6.5% risk-free rate, benchmark mapping, etc.) are listed in Section 2 of the report. If `asi/out/narr_*.md` is missing, the build falls back to deterministic text.
+
+### 5. Notebooks & Database
 
 - Open the notebooks in `notebooks/` in numerical order (`01` through `05`) using Jupyter. Notebooks can also be rebuilt from the `# %%` source scripts in `notebooks/src/`.
 - The SQLite database (`data/db/bluestock_mf.db`) is git-ignored; rebuild it anytime by running `python scripts/etl_pipeline.py` (or `python scripts/load_db.py`).
@@ -129,5 +141,5 @@ python scripts/recommender.py --risk Moderate
 | D4 | Performance metrics notebook + CSVs | `notebooks/04_performance_analytics.ipynb`, `data/processed/fund_scorecard.csv`, `alpha_beta.csv`, `tracking_error.csv`, `scripts/compute_metrics.py` |
 | D5 | Interactive dashboard | Not built yet (`dashboard/`) |
 | D6 | Advanced analytics notebook | `notebooks/05_advanced_analytics.ipynb`, `data/processed/var_cvar_report.csv`, `scripts/recommender.py` |
-| D7 | Final report + slides | In progress (`reports/Final_Report.pdf`, `reports/Presentation.pptx`) |
+| D7 | Final report + slides | `reports/Final_Report.pdf`, `reports/Presentation.pptx` (built by `scripts/build_report.py`) |
 | Supporting | Ingestion and cleaning notebooks, quality logs | `notebooks/01_data_ingestion.ipynb`, `notebooks/02_data_cleaning.ipynb`, `reports/data_quality_summary.md`, `reports/cleaning_log.md`, `reports/data_dictionary.md` |

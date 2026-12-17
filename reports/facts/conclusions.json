@@ -1,0 +1,36 @@
+{
+  "headline": [
+    {
+      "topic": "Dataset scale",
+      "value_text": "10 CSVs, 87,533 raw rows, 40 schemes (2022-01-03 to 2026-05-29), 32,778 transactions."
+    },
+    {
+      "topic": "Industry AUM and SBI share",
+      "value_text": "SBI Mutual Fund holds 12.50 lakh crore INR (19.92% of 62.74 lakh crore INR total on 2025-12-31)."
+    },
+    {
+      "topic": "SIP and folio expansion",
+      "value_text": "Monthly SIPs hit 31,002.00 crore INR in 2025-12-01 (+169.18%); folios grew 1.97x to 26.12 crore (69.98% equity)."
+    },
+    {
+      "topic": "Top scorecard fund",
+      "value_text": "Mirae Asset Large Cap Fund - Regular - Growth ranks #1 (score 84.75/100, 3-yr CAGR 31.50%, Sharpe 1.45)."
+    },
+    {
+      "topic": "Tail risk and sector concentration",
+      "value_text": "SBI Small Cap Fund - Direct Plan - Growth has the steepest 95% daily VaR (-2.69%) and CVaR (-3.24%); sector HHI ranges from 1240.20 to 2967.69."
+    },
+    {
+      "topic": "SIP continuity and benchmark caveat",
+      "value_text": "1,332 of 1,362 SIP investors (97.80%) exceed the 35-day gap threshold (median gap 64.69 days); median |beta| is 0.02."
+    }
+  ],
+  "next_steps": [
+    "Integrate live AMFI NAV feeds and benchmark-aligned return series to validate beta and alpha.",
+    "Capture scheduled SIP mandate dates to distinguish missed instalments from irregular transaction spacing.",
+    "Address KYC pending rates across city tiers and expand B30 retail outreach.",
+    "Extend benchmark mapping coverage for all scheme categories.",
+    "Deploy an interactive screening dashboard backed by the SQLite star schema."
+  ],
+  "charts": {}
+}

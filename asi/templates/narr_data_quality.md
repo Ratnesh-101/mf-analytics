@@ -1,0 +1,33 @@
+You are a financial data analyst writing one section of a final project report on Indian mutual fund analytics for a university/industry capstone.
+
+### Section Purpose & Coverage
+Write the **Data Quality and Cleaning** section, documenting validation checks, cleaning outcomes, and schema integrity across the 10 datasets.
+Cover these points:
+1. Total raw rows vs cleaned rows and total validation failures across the 10 CSV files.
+2. Specific nulls and anomalies observed (such as `yoy_growth_pct` nulls in `04_monthly_sip_inflows.csv` and date-column parsing checks).
+3. Calendar forward-fill applied to `02_nav_history.csv` (original rows, filled rows, final rows, and `is_filled` flag).
+4. Cross-file referential integrity (e.g., AMFI code reconciliation between `01_fund_master.csv` and `02_nav_history.csv`, duplicate checks, and out-of-range flags).
+
+### HARD RULES
+- Use ONLY numbers that appear in the FACTS block below; never invent, estimate, round differently, or compute new numbers (you may restate a fact in different wording, you may not do arithmetic).
+- Every claim that has a number must quote the number exactly as in FACTS with its unit (crore INR, lakh crore INR, %, days, rows, etc.).
+- Do not mention any data source other than the ones in FACTS.
+- Plain professional English, no marketing tone, no emojis.
+- Mention caveats from FACTS where relevant.
+- Do not call the data "synthetic" — say instead what is observable (e.g., "fund NAVs show near-zero beta to the indices", "SIP dates are not monthly").
+
+### Output Format
+Return ONLY a single JSON object in one fenced ```json block, with no text outside it:
+```json
+{
+  "heading": "Data Quality and Cleaning",
+  "paragraphs": ["<2-4 strings, each 40-90 words>"],
+  "bullets": ["<3-5 strings, each <= 28 words>"],
+  "callout": "<one sentence <= 30 words, the most important takeaway>",
+  "chart_captions": {"<chart key from FACTS>": "<caption <= 25 words>"}
+}
+```
+Include `chart_captions` ONLY for chart keys listed under `FACTS["charts"]` (use `{}` if `FACTS["charts"]` is empty or absent).
+
+### FACTS
+<<FACTS:data_quality>>

@@ -1,0 +1,108 @@
+{
+  "cat_n_months": 12,
+  "cat_min_month": "2024-04-01",
+  "cat_max_month": "2025-03-01",
+  "category_inflow_totals_crore_inr": {
+    "Liquid": 451275.0,
+    "Sectoral/Thematic": 103829.0,
+    "Flexi Cap": 63989.0,
+    "Large & Mid Cap": 57752.0,
+    "Short Duration": 55530.0,
+    "Mid Cap": 55312.0,
+    "Small Cap": 46596.0,
+    "Hybrid": 38868.0,
+    "Large Cap": 25633.0,
+    "Value/Contra": 16980.0,
+    "Gilt": 10395.0,
+    "ELSS": 6080.0
+  },
+  "top_category": "Liquid",
+  "top_category_crore_inr": 451275.0,
+  "bottom_category": "ELSS",
+  "bottom_category_crore_inr": 6080.0,
+  "equity_inflow_crore_inr": 197610.0,
+  "debt_inflow_crore_inr": 517200.0,
+  "equity_share_of_positive_inflows_pct": 21.2,
+  "holdings_rows": 322,
+  "distinct_stocks": 30,
+  "distinct_sectors": 14,
+  "top_sector": "Banking",
+  "top5_sectors_market_value_pct": {
+    "Banking": 19.34,
+    "IT": 11.84,
+    "Pharma": 10.65,
+    "Automobile": 10.56,
+    "Utilities": 7.73
+  },
+  "holdings_extras": {
+    "top10_stocks": [
+      {
+        "stock_symbol": "AXISBANK",
+        "stock_name": "Axis Bank Ltd",
+        "total_market_value_cr": 16325.94,
+        "n_funds": 12
+      },
+      {
+        "stock_symbol": "BHARTIARTL",
+        "stock_name": "Bharti Airtel Ltd",
+        "total_market_value_cr": 16051.45,
+        "n_funds": 15
+      },
+      {
+        "stock_symbol": "RELIANCE",
+        "stock_name": "Reliance Industries Ltd",
+        "total_market_value_cr": 15286.54,
+        "n_funds": 13
+      },
+      {
+        "stock_symbol": "NTPC",
+        "stock_name": "NTPC Ltd",
+        "total_market_value_cr": 13951.43,
+        "n_funds": 13
+      },
+      {
+        "stock_symbol": "GRASIM",
+        "stock_name": "Grasim Industries Ltd",
+        "total_market_value_cr": 13897.79,
+        "n_funds": 14
+      },
+      {
+        "stock_symbol": "HINDUNILVR",
+        "stock_name": "Hindustan Unilever Ltd",
+        "total_market_value_cr": 12993.93,
+        "n_funds": 11
+      },
+      {
+        "stock_symbol": "M&M",
+        "stock_name": "Mahindra & Mahindra Ltd",
+        "total_market_value_cr": 12967.27,
+        "n_funds": 10
+      },
+      {
+        "stock_symbol": "HCLTECH",
+        "stock_name": "HCL Technologies Ltd",
+        "total_market_value_cr": 12299.86,
+        "n_funds": 13
+      },
+      {
+        "stock_symbol": "TATAMOTOR",
+        "stock_name": "Tata Motors Ltd",
+        "total_market_value_cr": 12296.77,
+        "n_funds": 12
+      },
+      {
+        "stock_symbol": "ULTRACEMCO",
+        "stock_name": "UltraTech Cement Ltd",
+        "total_market_value_cr": 11611.97,
+        "n_funds": 12
+      }
+    ],
+    "n_distinct_stocks": 30,
+    "top10_share_of_market_value_pct": 42.38
+  },
+  "charts": {
+    "04_category_inflow_heatmap": "Monthly net inflows by category",
+    "19_net_category_inflow_total": "Cumulative net inflows by category",
+    "12_sector_allocation_donut": "Portfolio sector allocation share"
+  }
+}

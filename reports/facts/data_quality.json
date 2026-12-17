@@ -1,0 +1,88 @@
+{
+  "total_raw_rows": 87533,
+  "total_cleaned_rows": 105853,
+  "total_validation_failures": 0,
+  "per_file": [
+    {
+      "file": "01_fund_master.csv",
+      "raw_rows": 40,
+      "cleaned_rows": 40,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "02_nav_history.csv",
+      "raw_rows": 46000,
+      "cleaned_rows": 64320,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "03_aum_by_fund_house.csv",
+      "raw_rows": 90,
+      "cleaned_rows": 90,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "04_monthly_sip_inflows.csv",
+      "raw_rows": 48,
+      "cleaned_rows": 48,
+      "nulls_before": "yoy_growth_pct: 12",
+      "nulls_after": "yoy_growth_pct: 12"
+    },
+    {
+      "file": "05_category_inflows.csv",
+      "raw_rows": 144,
+      "cleaned_rows": 144,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "06_industry_folio_count.csv",
+      "raw_rows": 21,
+      "cleaned_rows": 21,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "07_scheme_performance.csv",
+      "raw_rows": 40,
+      "cleaned_rows": 40,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "08_investor_transactions.csv",
+      "raw_rows": 32778,
+      "cleaned_rows": 32778,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "09_portfolio_holdings.csv",
+      "raw_rows": 322,
+      "cleaned_rows": 322,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    },
+    {
+      "file": "10_benchmark_indices.csv",
+      "raw_rows": 8050,
+      "cleaned_rows": 8050,
+      "nulls_before": "none",
+      "nulls_after": "none"
+    }
+  ],
+  "nav_forward_fill": {
+    "original_rows": 46000,
+    "filled_rows": 18320,
+    "final_rows": 64320
+  },
+  "cross_file_amfi_codes": {
+    "fund_master_unique": 40,
+    "nav_history_unique": 40
+  },
+  "expected_nulls_note": "Only 12 initial months of yoy_growth_pct in 04_monthly_sip_inflows.csv remain null.",
+  "charts": {}
+}
