@@ -5,8 +5,6 @@ Bluestock Mutual Fund Analytics is an end-to-end data engineering and quantitati
 ## Team
 
 - Ratnesh Singh
-- Berelli Priyanka
-- Uttkarsh Raj
 
 ## Tech Stack
 

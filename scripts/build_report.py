@@ -616,7 +616,7 @@ def collect_facts() -> dict:
 
     return {
         "today_str": date.today().strftime("%B %d, %Y"),
-        "team": ["Ratnesh Singh", "Berelli Priyanka", "Uttkarsh Raj"],
+        "team": ["Ratnesh Singh"],
         "charts": charts,
         "schema_tables": schema_tables,
         "cleaning": cleaning,
