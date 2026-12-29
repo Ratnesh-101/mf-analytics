@@ -1071,7 +1071,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
         },
         "recommender": {
             "risk_mapping": RISK_MAP,
-            "ranking_criterion": "Sharpe ratio (Rf = 6.5%)",
+            "ranking_criterion": "Sharpe ratio (Rf = 0)",
             "recommendations": {
                 level: facts["rec_tables"][level][["pick", "scheme_name", "risk_grade", "sharpe", "cagr_3yr_pct", "expense_ratio_pct", "max_drawdown_pct"]]
                 for level in ["Low", "Moderate", "High"]
@@ -1117,7 +1117,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             "10_risk": {"worst_var_fund": str(wf["scheme_name"]), "var_95_pct": float(wf["var_95_pct"]), "cvar_95_pct": float(wf["cvar_95_pct"]), "rolling_window_days": 90},
             "11_concentration": {"hhi_n_funds": facts["hhi_n_funds"], "most_conc_fund": str(mc["scheme_name"]), "most_conc_hhi": float(mc["hhi_sector"]), "least_conc_fund": str(lc["scheme_name"]), "least_conc_hhi": float(lc["hhi_sector"])},
             "12_cohorts": {"n_sip_investors": facts["n_sip_investors"], "at_risk_pct": facts["at_risk_default_pct"], "median_gap_days": facts["sip_median_gap"], "cohort_2024_investors": int(facts["cohorts_year"].loc[facts["cohorts_year"]["cohort"] == "2024", "n_investors"].iloc[0])},
-            "13_recommender": {"rf_rate_pct": 6.5, "low_top": str(facts["rec_tables"]["Low"].iloc[0]["scheme_name"]), "mod_top": str(facts["rec_tables"]["Moderate"].iloc[0]["scheme_name"]), "high_top": str(facts["rec_tables"]["High"].iloc[0]["scheme_name"])},
+            "13_recommender": {"rf_rate_pct": 0, "low_top": str(facts["rec_tables"]["Low"].iloc[0]["scheme_name"]), "mod_top": str(facts["rec_tables"]["Moderate"].iloc[0]["scheme_name"]), "high_top": str(facts["rec_tables"]["High"].iloc[0]["scheme_name"])},
             "14_caveats": {"nav_years": facts["nav_years"], "median_abs_beta": facts["median_abs_beta"], "aum_snapshots": facts["aum_n_dates"], "cat_months": facts["cat_n_months"], "unmapped_funds": len(facts["unmapped_funds"])},
             "15_conclusions": {"folio_multiple": facts["folio_multiple"], "sip_peak_crore_inr": facts["sip_peak_crore"], "sbi_share_pct": facts["sbi_share_pct"]},
         },
@@ -1728,7 +1728,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         "recommender",
         "Fund Recommender",
         [
-            "scripts/recommender.py maps 3 user risk appetites onto 5 dataset risk_grade values: Low -> [Low], Moderate -> [Moderate, Moderately High], High -> [High, Very High], ranking eligible funds by Sharpe ratio (Rf = 6.5%)."
+            "scripts/recommender.py maps 3 user risk appetites onto 5 dataset risk_grade values: Low -> [Low], Moderate -> [Moderate, Moderately High], High -> [High, Very High], ranking eligible funds by Sharpe ratio (Rf = 0)."
         ],
         [],
         None,
@@ -2200,7 +2200,7 @@ def build_pptx(facts: dict, out_path: Path) -> None:
         12,
         "Risk-Mapped Recommender Selects Top Sharpe Funds Across 3 Tiers",
         [],
-        "scripts/recommender.py maps Low, Moderate, and High risk appetites onto 5 dataset risk grades and ranks funds by Sharpe ratio (Rf=6.5%).",
+        "scripts/recommender.py maps Low, Moderate, and High risk appetites onto 5 dataset risk grades and ranks funds by Sharpe ratio (Rf=0).",
     )
     _add_slide_header(s13, t13, sw)
     rec_rows = []
