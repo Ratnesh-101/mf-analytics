@@ -1,4 +1,10 @@
 {
+  "aum_scope": "10 tracked fund houses only",
+  "tracked_fund_houses": 10,
+  "tracked_schemes_latest": 1522,
+  "brief_industry_aum_lakh_crore_inr": 81,
+  "brief_industry_schemes": 1908,
+  "index_returns_scope": "in the supplied dataset",
   "aum_snapshots": [
     {
       "date": "2022-03-31",
@@ -160,7 +166,7 @@
   "charts": {
     "01_nav_trend": "NAV trajectory across tracked schemes",
     "02_aum_grouped_bar": "Fund house AUM across snapshot dates",
-    "13_sbi_aum_share": "SBI Mutual Fund share of tracked AUM",
+    "13_sbi_aum_share": "SBI Mutual Fund share of AUM across 10 tracked fund houses",
     "03_sip_inflow_trend": "Monthly industry SIP inflows",
     "10_folio_growth": "Industry folio expansion over time"
   }

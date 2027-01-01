@@ -9,10 +9,10 @@
   ],
   "bullets": [
     "2024 cohort: 4803 investors, average SIP ₹10996.89, ₹225.81 crore invested; 2025 cohort: 197 investors, average SIP ₹13505.21, ₹1.9 crore.",
-    "2024-H1: 4207 investors, avg SIP ₹10996.15, ₹212.3 crore; 2024-H2: 596 investors, avg ₹11008.71, ₹13.51 crore; 2025-H1: 197 investors, avg ₹13505.21, ₹1.9 crore.",
+    "2024-H1: 4207 investors, avg SIP ₹10996.15, ₹212.3 crore; 2024-H2: 596 investors, avg ₹11008.71, ₹13.51 crore; the 2025 cohort falls entirely in H1.",
     "At-risk by gap threshold: 1332 (97.8%) at 35 days; 1233 (90.5%) at 45; 807 (59.3%) at 60; 347 (25.5%) at 75; 95 (7.0%) at 90.",
     "Top fund preference: HDFC Mid-Cap Opportunities Fund - Direct - Growth (2.73%) in 2024; SBI Small Cap Fund - Direct Plan - Growth (4.72%) in 2025.",
-    "Median income by age group: 5.4 (18-25), 15.6 (26-35), 36.2 (36-45), 57.8 (46-55), 45.3 (56+)."
+    "Median annual income by age group (INR lakh): 5.4 (18-25), 15.6 (26-35), 36.2 (36-45), 57.8 (46-55), 45.3 (56+)."
   ],
   "callout": "Continuity risk is threshold-dependent: 97.8% of SIP investors are at-risk at 35 days versus 7.0% at 90 days; non-monthly transaction spacing, not verified churn, drives the metric.",
   "chart_captions": {

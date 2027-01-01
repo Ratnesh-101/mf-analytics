@@ -1,7 +1,7 @@
 # %% [markdown]
 # # Indian Mutual Fund Industry — Exploratory Data Analysis
 #
-# Comprehensive exploratory analysis of 40 mutual fund schemes, daily NAVs, AMC AUM snapshots, monthly SIP inflows, category flows, industry folios, investor transactions, equity portfolio holdings, and benchmark indices.
+# Comprehensive exploratory analysis of 40 mutual fund schemes, daily NAVs, AUM snapshots of 10 fund houses, monthly SIP inflows, category flows, industry folios, investor transactions, equity portfolio holdings, and benchmark indices.
 
 # %%
 from pathlib import Path
@@ -155,7 +155,7 @@ fig.update_layout(
 save_plotly(fig, "01_nav_trend.png")
 
 display(Markdown(
-    f"**Computed NIFTY50 calendar-year returns:** 2023: **{nifty_yearly_ret[2023]:+.2f}%**, "
+    f"**NIFTY50 calendar-year returns in the supplied dataset:** 2023: **{nifty_yearly_ret[2023]:+.2f}%**, "
     f"2024: **{nifty_yearly_ret[2024]:+.2f}%**, 2025: **{nifty_yearly_ret[2025]:+.2f}%** "
     f"(showing weakness continuing into 2025). The 2024 peak-to-trough decline ran from "
     f"{peak_2024['date'].strftime('%Y-%m-%d')} to {trough_2024['date'].strftime('%Y-%m-%d')} "
@@ -330,7 +330,10 @@ sns.boxplot(
     x="age_group",
     y="amount_inr",
     order=age_order,
+    hue="age_group",
+    hue_order=age_order,
     palette="tab10",
+    legend=False,
     ax=ax,
 )
 ax.set_yscale("log")
@@ -586,9 +589,9 @@ save_mpl(fig, "12_sector_allocation_donut.png")
 plt.show()
 
 # %% [markdown]
-# ## 13. SBI Mutual Fund Share of Industry AUM
+# ## 13. SBI Mutual Fund Share of AUM (10 Tracked Fund Houses)
 #
-# SBI Mutual Fund's percentage share of total tracked AMC AUM across each of the 9 snapshot dates.
+# SBI Mutual Fund's percentage share of AUM of the 10 tracked fund houses across each of the 9 snapshot dates.
 
 # %%
 total_by_date = aum_df.groupby("date")["aum_lakh_crore"].sum()
@@ -603,7 +606,7 @@ fig, ax = plt.subplots(figsize=(10, 5))
 ax.plot(sbi_share_pct.index, sbi_share_pct.values, marker="o", linewidth=2, color=PALETTE[0])
 for dt, val in sbi_share_pct.items():
     ax.text(dt, val + 0.25, f"{val:.1f}%", ha="center", va="bottom", fontsize=9)
-ax.set_title("SBI Mutual Fund Share of Total AMC AUM (9 Snapshot Dates)")
+ax.set_title("SBI Share of AUM, 10 Tracked Fund Houses (9 Snapshot Dates)")
 ax.set_xlabel("Snapshot Date")
 ax.set_ylabel("AUM Share (%)")
 ax.set_ylim(sbi_share_pct.min() - 1.5, sbi_share_pct.max() + 1.5)
@@ -802,8 +805,8 @@ top_tx_type = tx_summary["tx_count"].idxmax()
 top_tx_pct = tx_summary.loc[top_tx_type, "tx_count"] / tx_summary["tx_count"].sum() * 100.0
 
 findings = [
-    f"1. **Benchmark regimes:** NIFTY50 returned **{nifty_yearly_ret[2023]:+.1f}%** in 2023 before falling **{nifty_2024_fall_pct:.1f}%** peak-to-trough in 2024 (calendar-year **{nifty_yearly_ret[2024]:+.1f}%**) with weakness continuing in 2025 (**{nifty_yearly_ret[2025]:+.1f}%**) (see chart 01: 01_nav_trend.png).",
-    f"2. **SBI AUM dominance:** SBI Mutual Fund ranked #1 in 2025 at **{sbi_2025_val:.2f} lakh crore INR**, representing **{sbi_latest_share:.1f}%** of total tracked AMC AUM (see chart 02: 02_aum_grouped_bar.png; chart 13: 13_sbi_aum_share.png).",
+    f"1. **Benchmark regimes:** In the supplied dataset, NIFTY50 returned **{nifty_yearly_ret[2023]:+.1f}%** in 2023 before falling **{nifty_2024_fall_pct:.1f}%** peak-to-trough in 2024 (calendar-year **{nifty_yearly_ret[2024]:+.1f}%**) with weakness continuing in 2025 (**{nifty_yearly_ret[2025]:+.1f}%**) (see chart 01: 01_nav_trend.png).",
+    f"2. **SBI AUM dominance:** SBI Mutual Fund ranked #1 in 2025 at **{sbi_2025_val:.2f} lakh crore INR**, representing **{sbi_latest_share:.1f}%** of AUM across 10 tracked fund houses (see chart 02: 02_aum_grouped_bar.png; chart 13: 13_sbi_aum_share.png).",
     f"3. **SIP expansion & ATH:** Monthly SIP inflows grew **{sip_growth_pct:.1f}%** from {sip_min['month'].strftime('%b %Y')} to an all-time high of **{sip_max['sip_inflow_crore']:,.0f} crore INR** in {sip_max['month'].strftime('%b %Y')} (see chart 03: 03_sip_inflow_trend.png).",
     f"4. **Category flow leaders & laggards:** Over Apr 2024–Mar 2025, **{strongest_cat}** led cumulative net inflows at **{strongest_cat_val:,.0f} crore INR**, while **{weakest_cat}** recorded the weakest net flow at **{weakest_cat_val:,.0f} crore INR** (see chart 04: 04_category_inflow_heatmap.png; chart 19: 19_net_category_inflow_total.png).",
     f"5. **Investor demographics:** Among **{n_unique_investors:,}** unique investors, the **{top_age_grp}** age bracket is the largest segment at **{top_age_pct:.1f}%** (see chart 05: 05_age_group_pie.png).",

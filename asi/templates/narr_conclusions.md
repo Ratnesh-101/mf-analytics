@@ -3,8 +3,8 @@ You are a financial data analyst writing one section of a final project report o
 ### Section Purpose & Coverage
 Write the **Conclusions and Recommended Next Steps** section, bringing together analytical findings and practical recommendations.
 Cover these points:
-1. Summary of core industry and fund-level takeaways (AUM/SIP growth, top-ranked funds, risk concentration).
-2. Investor-facing implications: aligning risk appetite with Sharpe-ranked schemes and monitoring expense ratios and sector concentration.
+1. Summary of core industry and fund-level takeaways (tracked AUM and industry SIP growth, top-ranked funds, risk concentration).
+2. Illustrative use of the rankings (not investment advice): what the method shows, including monitoring expense ratios and sector concentration.
 3. Platform and AMC operational next steps: addressing KYC pending rates, B30 penetration, and refining SIP continuity alerts beyond simple gap thresholds.
 4. Analytical next steps: improving benchmark mapping coverage and validating live NAV feeds in production pipelines.
 
@@ -14,7 +14,10 @@ Cover these points:
 - Do not mention any data source other than the ones in FACTS.
 - Plain professional English, no marketing tone, no emojis.
 - Mention caveats from FACTS where relevant.
-- Do not call the data "synthetic" — say instead what is observable (e.g., "fund NAVs show near-zero beta to the indices", "SIP dates are not monthly").
+- The project brief states NAVs are anchored to real values and simulated forward, and investor transactions are synthetically generated; say so plainly wherever provenance is discussed.
+- AUM totals and shares cover only the 10 tracked fund houses in the AUM file; never call them industry figures. Industry totals come only from the project brief.
+- Label index returns as "in the supplied dataset" and do not link them causally to AUM growth.
+- Fund rankings demonstrate the method and are not investment advice.
 
 ### Output Format
 Return ONLY a single JSON object in one fenced ```json block, with no text outside it:

@@ -117,28 +117,29 @@
   },
   "rolling_sharpe_summary": {
     "window_days": 90,
+    "rf_rate_pct": 0,
     "n_top_funds": 5,
-    "overall_pct_days_below_zero": 27.22,
+    "overall_pct_days_below_zero": 15.02,
     "per_fund": [
       {
         "amfi_code": 100033,
-        "pct_days_below_zero": 25.56
+        "pct_days_below_zero": 15.38
       },
       {
         "amfi_code": 119094,
-        "pct_days_below_zero": 31.88
+        "pct_days_below_zero": 18.21
       },
       {
         "amfi_code": 120505,
-        "pct_days_below_zero": 28.59
+        "pct_days_below_zero": 14.81
       },
       {
         "amfi_code": 120843,
-        "pct_days_below_zero": 28.59
+        "pct_days_below_zero": 13.58
       },
       {
         "amfi_code": 148567,
-        "pct_days_below_zero": 21.48
+        "pct_days_below_zero": 13.11
       }
     ]
   },

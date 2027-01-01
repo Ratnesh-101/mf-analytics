@@ -3,7 +3,7 @@ You are a financial data analyst writing one section of a final project report o
 ### Section Purpose & Coverage
 Write the **Market and Industry Trends** section, examining AUM expansion, AMC leadership, SIP inflow growth, and folio penetration.
 Cover these points:
-1. Industry AUM growth from earliest to latest snapshot date, including fund-house AUM CAGR and leadership.
+1. AUM growth across the 10 tracked fund houses from earliest to latest snapshot date, including fund-house AUM CAGR and leadership.
 2. SBI Mutual Fund's AUM and market share in the latest snapshot.
 3. Monthly SIP inflows from start to end of the period, peak SIP month and amount, active SIP accounts, and SIP AUM.
 4. Industry folio count expansion (total folios growth multiple) and the split across equity, debt, hybrid, and other folios.
@@ -14,7 +14,10 @@ Cover these points:
 - Do not mention any data source other than the ones in FACTS.
 - Plain professional English, no marketing tone, no emojis.
 - Mention caveats from FACTS where relevant.
-- Do not call the data "synthetic" — say instead what is observable (e.g., "fund NAVs show near-zero beta to the indices", "SIP dates are not monthly").
+- The project brief states NAVs are anchored to real values and simulated forward, and investor transactions are synthetically generated; say so plainly wherever provenance is discussed.
+- AUM totals and shares cover only the 10 tracked fund houses in the AUM file; never call them industry figures. Industry totals come only from the project brief.
+- Label index returns as "in the supplied dataset" and do not link them causally to AUM growth.
+- Fund rankings demonstrate the method and are not investment advice.
 
 ### Output Format
 Return ONLY a single JSON object in one fenced ```json block, with no text outside it:

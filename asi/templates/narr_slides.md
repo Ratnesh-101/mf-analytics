@@ -24,7 +24,10 @@ Generate content for **exactly 15 slides** in this exact order:
 - Do not mention any data source other than the ones in FACTS.
 - Plain professional English, no marketing tone, no emojis.
 - Mention caveats from FACTS where relevant.
-- Do not call the data "synthetic" — say instead what is observable (e.g., "fund NAVs show near-zero beta to the indices", "SIP dates are not monthly").
+- The project brief states NAVs are anchored to real values and simulated forward, and investor transactions are synthetically generated; say so plainly wherever provenance is discussed.
+- AUM totals and shares cover only the 10 tracked fund houses in the AUM file; never call them industry figures. Industry totals come only from the project brief.
+- Label index returns as "in the supplied dataset" and do not link them causally to AUM growth.
+- Fund rankings demonstrate the method and are not investment advice.
 
 ### Output Format
 Return ONLY a single JSON array of **exactly 15 objects** in one fenced ```json block, with no text outside it:

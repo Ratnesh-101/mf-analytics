@@ -1,6 +1,9 @@
+"""End-to-end ETL orchestrator: check, optional live fetch, quality, clean, load, metrics."""
+
 import argparse
 import contextlib
 import importlib
+import importlib.util
 import io
 import logging
 import sqlite3
@@ -45,14 +48,20 @@ EXPECTED_DB_TABLES = [
 ]
 
 
+REQUIRED_PACKAGES = ["numpy", "pandas", "scipy"]
+
+
 class StepFilter(logging.Filter):
+    """Give every log record a `step` field so the formatter never fails."""
     def filter(self, record: logging.LogRecord) -> bool:
+        """Default `step` to 'pipeline' and keep the record."""
         if not hasattr(record, "step"):
             record.step = "pipeline"
         return True
 
 
 def setup_logger() -> logging.Logger:
+    """Return the pipeline logger writing to stderr and logs/etl.log."""
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("etl_pipeline")
     logger.setLevel(logging.INFO)
@@ -79,12 +88,19 @@ def setup_logger() -> logging.Logger:
 
 
 def step_check_raw() -> None:
+    """Raise if a required package or expected raw CSV is missing."""
+    absent = [name for name in REQUIRED_PACKAGES if importlib.util.find_spec(name) is None]
+    if absent:
+        raise ModuleNotFoundError(
+            f"Missing Python packages: {', '.join(absent)}. Run: pip install -r requirements.txt"
+        )
     missing = [name for name in EXPECTED_RAW_FILES if not (RAW_DIR / name).is_file()]
     if missing:
         raise FileNotFoundError(f"Missing expected raw files in {RAW_DIR}: {', '.join(missing)}")
 
 
 def verify_sqlite_tables(logger: logging.Logger) -> None:
+    """Log row counts and raise if the database is missing or any expected table is empty."""
     if not DB_PATH.is_file():
         raise FileNotFoundError(f"SQLite database not found at {DB_PATH}")
 
@@ -103,6 +119,7 @@ def verify_sqlite_tables(logger: logging.Logger) -> None:
 
 
 def call_module_main(module_name: str, quiet: bool):
+    """Import a sibling script and run its main(), optionally hiding its stdout."""
     mod = importlib.import_module(module_name)
     if quiet:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -111,6 +128,7 @@ def call_module_main(module_name: str, quiet: bool):
 
 
 def parse_steps(steps_arg: str | None, include_live: bool) -> list[str]:
+    """Turn the --steps and --live arguments into an ordered, validated list of step names."""
     if steps_arg is None:
         return ALL_STEPS if include_live else [s for s in ALL_STEPS if s != "live"]
 
@@ -128,6 +146,7 @@ def parse_steps(steps_arg: str | None, include_live: bool) -> list[str]:
 
 
 def run_step(step_name: str, quiet: bool, logger: logging.Logger) -> None:
+    """Run one named pipeline step, raising on failure."""
     if step_name == "check":
         step_check_raw()
     elif step_name == "live":
@@ -148,6 +167,7 @@ def run_step(step_name: str, quiet: bool, logger: logging.Logger) -> None:
 
 
 def main() -> int:
+    """Run the selected steps, print a summary and return the process exit code."""
     parser = argparse.ArgumentParser(description="Run the Bluestock MF Analytics ETL pipeline.")
     parser.add_argument("--live", action="store_true", help="Include optional live NAV refresh step.")
     parser.add_argument(

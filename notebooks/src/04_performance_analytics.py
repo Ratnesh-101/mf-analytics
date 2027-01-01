@@ -98,7 +98,7 @@ sorted_labels = [label_map[c] for c in sorted_codes]
 fig, ax = plt.subplots(figsize=(11, 12))
 ax.boxplot(
     [daily_returns[c].dropna().values for c in sorted_codes[::-1]],
-    vert=False,
+    orientation="horizontal",
     tick_labels=sorted_labels[::-1],
     flierprops={"marker": ".", "markersize": 3, "alpha": 0.4},
 )
@@ -382,7 +382,7 @@ scorecard["score"] = (
     + 0.10 * scorecard["rank_drawdown"]
 )
 
-scorecard = scorecard.sort_values("score", ascending=False).reset_index(drop=True)
+scorecard = scorecard.sort_values(["score", "amfi_code"], ascending=[False, True]).reset_index(drop=True)
 scorecard.insert(0, "rank", np.arange(1, len(scorecard) + 1))
 
 scorecard_cols = [
@@ -503,7 +503,7 @@ summary_md = f"""
 - **Top Scorecard Fund:** #{int(top1['rank'])} {top1['scheme_name']} (Score: {top1['score']:.2f}/100, 3yr CAGR: {top1['cagr_3yr_pct']:.2f}%, Sharpe: {top1['sharpe']:.2f}, Annual Alpha: {top1['alpha_annual_pct']:.2f}%).
 - **Deepest Drawdown:** {deepest['scheme_name']} at {deepest['max_drawdown_pct']:.2f}% (peak {deepest['peak_date']} to trough {deepest['trough_date']}).
 - **Regression Fit vs NIFTY100:** Average $R^2$ is {equity_avg_r2:.3f} for Equity funds vs {debt_avg_r2:.3f} for Debt funds.
-- **3-Year Benchmark Total Returns:** NIFTY50 returned {nifty50_tot:.2f}% and NIFTY100 returned {nifty100_tot:.2f}%.
+- **3-Year Benchmark Total Returns (in the supplied dataset):** NIFTY50 returned {nifty50_tot:.2f}% and NIFTY100 returned {nifty100_tot:.2f}%.
 - **Computed vs Reported 3yr Return Agreement:** Spearman $\\rho$ = {spearman_3yr_corr:.3f}, mean absolute difference = {mad_3yr:.2f}%.
 
 ### Methodological Caveats

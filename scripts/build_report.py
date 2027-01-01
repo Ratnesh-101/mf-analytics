@@ -36,6 +36,7 @@ DATA_DIR = ROOT / "data" / "processed"
 RAW_DIR = ROOT / "data" / "raw"
 REPORTS_DIR = ROOT / "reports"
 CHARTS_DIR = REPORTS_DIR / "charts"
+DASHBOARD_DIR = ROOT / "dashboard"
 FACTS_DIR = REPORTS_DIR / "facts"
 ASI_OUT_DIR = ROOT / "asi" / "out"
 SQL_SCHEMA_PATH = ROOT / "sql" / "schema.sql"
@@ -48,7 +49,6 @@ if SCRIPTS_DIR not in sys.path:
 from recommender import RISK_MAP, recommend
 from report_analytics import (
     DEFAULT_BENCHMARK_MAP,
-    audit_banned_words,
     compute_cohorts,
     folio_split,
     fund_vs_own_benchmark,
@@ -90,6 +90,33 @@ from report_layout import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Industry totals (December 2025) quoted from the project brief, not derived from the CSVs.
+BRIEF_INDUSTRY_AUM_LC = 81
+BRIEF_INDUSTRY_SCHEMES = 1908
+
+AUTHENTICITY_QUOTE = (
+    "NAV values are anchored to real historical values and simulated forward using realistic "
+    "return/volatility parameters consistent with actual market behaviour. Investor transaction data "
+    "is synthetically generated but uses real geographic, demographic, and behavioural distributions "
+    "observed in the Indian MF market."
+)
+AUTHENTICITY_PLAIN = (
+    "In the supplied data, NAVs are simulated forward from real anchor values and investor "
+    "transactions are synthetically generated."
+)
+NOT_ADVICE = "Fund rankings and recommendations demonstrate the method; they are not investment advice."
+# Power BI page exports: (file, page name, caption).
+DASHBOARD_PAGES = [
+    ("page1_industry_overview.png", "Industry Overview",
+     "AUM and scheme count of the 10 tracked fund houses, latest SIP inflow and folio count, AUM trend and AUM by fund house."),
+    ("page2_fund_performance.png", "Fund Performance",
+     "Reported 3-year return vs risk, NAV vs benchmark, and the scorecard computed from simulated NAVs."),
+    ("page3_investor_analytics.png", "Investor Analytics",
+     "Synthetic transactions: amount by state, transaction-type split, average SIP by age group and monthly count."),
+    ("page4_sip_market_trends.png", "SIP and Market Trends",
+     "Monthly SIP inflow with Nifty 50 (supplied dataset), FY25 category inflow heatmap and top 5 categories."),
+]
 
 
 def require_file(path: Path) -> Path:
@@ -255,6 +282,20 @@ def _parse_cleaning_log(path: Path) -> dict:
     }
 
 
+def _cohort_rows(facts: dict) -> pd.DataFrame:
+    """Year and half-year cohorts; a half identical to its whole year is shown once."""
+    years, halves = facts["cohorts_year"].copy(), facts["cohorts_half"].copy()
+    years["cohort"] = years["cohort"].astype(str)
+    halves["cohort"] = halves["cohort"].astype(str)
+    for i, y in years.iterrows():
+        same = halves["cohort"].str.startswith(y["cohort"]) & (halves["n_investors"] == y["n_investors"])
+        if same.any():
+            half = halves.loc[same, "cohort"].iloc[0].split("-")[1]
+            years.loc[i, "cohort"] = f"{y['cohort']} ({half} only)"
+            halves = halves.loc[~same]
+    return pd.concat([years, halves], ignore_index=True)
+
+
 def _generate_extra_charts(scorecard: pd.DataFrame, var_df: pd.DataFrame) -> dict[str, Path]:
     """Generate two supplementary matplotlib charts under reports/charts/report_*.png."""
     CHARTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -329,36 +370,48 @@ def _compute_live_nav_metadata() -> dict:
     }
 
 
-def _compute_rolling_sharpe_summary(nav_df: pd.DataFrame, scorecard: pd.DataFrame) -> dict:
-    """Compute 90-day rolling Sharpe summary across the top 5 scorecard schemes."""
+def _rolling_sharpe(nav_df: pd.DataFrame, scorecard: pd.DataFrame) -> pd.DataFrame:
+    """90-day rolling Sharpe (Rf = 0, trading days) for the top 5 scorecard schemes."""
     top5_codes = scorecard.sort_values("rank").head(5)["amfi_code"].tolist()
-    sub = nav_df.loc[nav_df["amfi_code"].isin(top5_codes), ["amfi_code", "date", "nav"]].copy()
-    sub["date"] = pd.to_datetime(sub["date"])
-    sub = sub.sort_values(["amfi_code", "date"])
-    sub["ret"] = sub.groupby("amfi_code")["nav"].pct_change()
-    rf_daily = 0.065 / 252.0
-    below_zero = []
-    total_obs = 0
-    neg_obs = 0
-    for code, grp in sub.groupby("amfi_code"):
-        r = grp["ret"].dropna()
-        roll_mean = r.rolling(90).mean()
-        roll_std = r.rolling(90).std(ddof=1)
-        rs = ((roll_mean - rf_daily) * 252.0) / (roll_std * np.sqrt(252.0))
-        valid = rs.dropna()
-        if len(valid):
-            n_neg = int((valid < 0).sum())
-            total_obs += int(len(valid))
-            neg_obs += n_neg
-            below_zero.append(
-                {"amfi_code": int(code), "pct_days_below_zero": round(n_neg / len(valid) * 100.0, 2)}
-            )
-    overall_pct = round(neg_obs / total_obs * 100.0, 2) if total_obs else 0.0
+    trading = nav_df.loc[(nav_df["is_filled"] == 0) & nav_df["amfi_code"].isin(top5_codes)]
+    wide = trading.assign(date=pd.to_datetime(trading["date"])).pivot(
+        index="date", columns="amfi_code", values="nav"
+    ).sort_index()
+    ret = wide[top5_codes].pct_change().dropna()
+    return (ret.rolling(90).mean() / ret.rolling(90).std(ddof=1) * np.sqrt(252.0)).dropna()
+
+
+def _plot_rolling_sharpe(nav_df: pd.DataFrame, scorecard: pd.DataFrame) -> Path:
+    rs = _rolling_sharpe(nav_df, scorecard)
+    names = scorecard.set_index("amfi_code")["scheme_name"]
+    path = CHARTS_DIR / "report_rolling_sharpe.png"
+    fig, ax = plt.subplots(figsize=(10, 5.6), dpi=160)
+    for code in rs.columns:
+        ax.plot(rs.index, rs[code], label=str(names[code]).split(" - ")[0], linewidth=1.2)
+    ax.axhline(0, color="black", linestyle="--", linewidth=1)
+    ax.set_title("Rolling 90-Day Sharpe Ratio (Rf = 0), Top 5 Ranked Funds", fontweight="bold", color=NAVY_HEX)
+    ax.set_ylabel("Annualised Sharpe")
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def _compute_rolling_sharpe_summary(nav_df: pd.DataFrame, scorecard: pd.DataFrame) -> dict:
+    """Share of days the top-5 rolling Sharpe series sit below zero."""
+    rs = _rolling_sharpe(nav_df, scorecard)
+    below = (rs < 0).mean() * 100.0
     return {
         "window_days": 90,
-        "n_top_funds": len(top5_codes),
-        "overall_pct_days_below_zero": overall_pct,
-        "per_fund": below_zero,
+        "rf_rate_pct": 0,
+        "n_top_funds": int(rs.shape[1]),
+        "overall_pct_days_below_zero": round(float((rs < 0).to_numpy().mean() * 100.0), 2),
+        "per_fund": [
+            {"amfi_code": int(code), "pct_days_below_zero": round(float(below[code]), 2)}
+            for code in sorted(rs.columns)
+        ],
     }
 
 
@@ -366,7 +419,6 @@ def collect_facts() -> dict:
     """Load all processed datasets, compute metrics at build time, and verify assets."""
     required_charts = {
         "benchmark_comparison": REPORTS_DIR / "benchmark_comparison.png",
-        "rolling_sharpe": REPORTS_DIR / "rolling_sharpe_chart.png",
         "01_nav_trend": CHARTS_DIR / "01_nav_trend.png",
         "02_aum_grouped_bar": CHARTS_DIR / "02_aum_grouped_bar.png",
         "03_sip_inflow_trend": CHARTS_DIR / "03_sip_inflow_trend.png",
@@ -410,6 +462,7 @@ def collect_facts() -> dict:
     hhi_df = _read_csv(DATA_DIR / "sector_hhi.csv")
 
     extra_charts = _generate_extra_charts(scorecard, var_df)
+    extra_charts["rolling_sharpe"] = _plot_rolling_sharpe(nav_df, scorecard)
     charts = {**required_charts, **extra_charts}
 
     schema_text = require_file(SQL_SCHEMA_PATH).read_text(encoding="utf-8")
@@ -478,7 +531,10 @@ def collect_facts() -> dict:
 
     # Category inflows & holdings
     cat_totals = cat_df.groupby("category")["net_inflow_crore"].sum().sort_values(ascending=False)
-    equity_cats = {"Large Cap", "Mid Cap", "Small Cap", "Flexi Cap", "ELSS", "Multi Cap"}
+    equity_cats = {
+        "Large Cap", "Large & Mid Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Multi Cap",
+        "ELSS", "Value/Contra", "Sectoral/Thematic",
+    }
     debt_cats = {"Liquid", "Short Duration", "Corporate Bond", "Gilt", "Debt"}
     eq_inflow = float(cat_totals[cat_totals.index.isin(equity_cats)].sum())
     debt_inflow = float(cat_totals[cat_totals.index.isin(debt_cats)].sum())
@@ -587,13 +643,9 @@ def collect_facts() -> dict:
     else:
         nifty50_2024_peak_to_trough_pct = 0.0
 
-    n50_end = nifty50.iloc[-1]
-    n50_3yr_target = n50_end["dt"] - pd.DateOffset(years=3)
-    n50_3yr_start = nifty50[nifty50["dt"] >= n50_3yr_target].iloc[0]
-    n50_3yr_cagr_pct = (
-        (float(n50_end["close_value"]) / float(n50_3yr_start["close_value"])) ** (1.0 / 3.0) - 1.0
-    ) * 100.0
-    n50_3yr_total_pct = (float(n50_end["close_value"]) / float(n50_3yr_start["close_value"]) - 1.0) * 100.0
+    n50_row = idx_stats_df.loc[idx_stats_df["index_name"] == "NIFTY50"].iloc[0]
+    n50_3yr_total_pct = float(n50_row["total_return_3yr_pct"])
+    n50_3yr_cagr_pct = float(n50_row["cagr_3yr_pct"])
 
     n100_row = idx_stats_df.loc[idx_stats_df["index_name"] == "NIFTY100"]
     nifty100_3yr_total_pct = float(n100_row["total_return_3yr_pct"].iloc[0]) if len(n100_row) else 0.0
@@ -631,6 +683,8 @@ def collect_facts() -> dict:
         "nav_max_date": str(nav_df["date"].max()),
         "nav_years": nav_years,
         "aum_n_dates": int(aum_df["date"].nunique()),
+        "aum_n_houses": int(aum_latest["fund_house"].nunique()),
+        "aum_latest_schemes": int(aum_latest["num_schemes"].sum()),
         "aum_earliest_date": str(aum_earliest_date),
         "aum_latest_date": str(aum_latest_date),
         "total_aum_earliest_lc": total_aum_earliest_lc,
@@ -776,6 +830,11 @@ def _external_inputs_list(facts: dict) -> list[dict]:
     )
     return [
         {
+            "item": "Industry totals, December 2025 (project brief)",
+            "value": f"{BRIEF_INDUSTRY_AUM_LC} lakh crore INR AUM across {BRIEF_INDUSTRY_SCHEMES:,} schemes",
+            "why": f"Context only. The AUM file covers {facts['aum_n_houses']} tracked fund houses ({facts['aum_latest_schemes']:,} schemes).",
+        },
+        {
             "item": "Live mfapi.in NAV pull (data/raw/live_nav_all.csv)",
             "value": {
                 "n_funds": live["n_funds"],
@@ -788,7 +847,7 @@ def _external_inputs_list(facts: dict) -> list[dict]:
         {
             "item": "Risk-free rate (Rf)",
             "value": "6.5% per annum",
-            "why": "Set by project brief for Sharpe, Sortino, and Jensen alpha calculations.",
+            "why": "Set by project brief for scorecard Sharpe, Sortino, and Jensen alpha. The fund recommender and the rolling Sharpe chart use Rf = 0.",
         },
         {
             "item": "Trading days per year",
@@ -831,8 +890,8 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             "value_text": f"{len(facts['dataset_rows'])} CSVs, {facts['cleaning']['total_raw_rows']:,} raw rows, {facts['nav_n_funds']} schemes ({facts['nav_min_date']} to {facts['nav_max_date']}), {facts['tx_count']:,} transactions.",
         },
         {
-            "topic": "Industry AUM and SBI share",
-            "value_text": f"SBI Mutual Fund holds {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.2f}% of {facts['total_aum_latest_lc']:.2f} lakh crore INR total on {facts['aum_latest_date']}).",
+            "topic": "Tracked AUM and SBI share",
+            "value_text": f"SBI Mutual Fund holds {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.2f}% of {facts['total_aum_latest_lc']:.2f} lakh crore INR across {facts['aum_n_houses']} tracked fund houses on {facts['aum_latest_date']}). The project brief puts the industry at {BRIEF_INDUSTRY_AUM_LC} lakh crore INR across {BRIEF_INDUSTRY_SCHEMES:,} schemes (December 2025).",
         },
         {
             "topic": "SIP and folio expansion",
@@ -874,6 +933,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             ],
             "external_inputs": _external_inputs_list(facts),
             "database_tables": facts["db_counts"],
+            "nav_rows_split": {"raw": facts["nav_orig_actual"], "forward_filled": facts["nav_filled_actual"]},
             "schema_tables": facts["schema_tables"],
             "charts": {},
         },
@@ -895,6 +955,12 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             "charts": {},
         },
         "market_trends": {
+            "aum_scope": f"{facts['aum_n_houses']} tracked fund houses only",
+            "tracked_fund_houses": facts["aum_n_houses"],
+            "tracked_schemes_latest": facts["aum_latest_schemes"],
+            "brief_industry_aum_lakh_crore_inr": BRIEF_INDUSTRY_AUM_LC,
+            "brief_industry_schemes": BRIEF_INDUSTRY_SCHEMES,
+            "index_returns_scope": "in the supplied dataset",
             "aum_snapshots": facts["aum_snapshots"],
             "aum_earliest_date": facts["aum_earliest_date"],
             "aum_latest_date": facts["aum_latest_date"],
@@ -918,7 +984,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             "charts": {
                 "01_nav_trend": "NAV trajectory across tracked schemes",
                 "02_aum_grouped_bar": "Fund house AUM across snapshot dates",
-                "13_sbi_aum_share": "SBI Mutual Fund share of tracked AUM",
+                "13_sbi_aum_share": "SBI Mutual Fund share of AUM across 10 tracked fund houses",
                 "03_sip_inflow_trend": "Monthly industry SIP inflows",
                 "10_folio_growth": "Industry folio expansion over time",
             },
@@ -1012,7 +1078,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             "overall_beating_count": facts["fvb_overall_beat"],
             "overall_beating_pct": facts["fvb_overall_beat_pct"],
             "unmapped_funds": facts["unmapped_funds"],
-            "tracking_error_top5": facts["tracking_err"].head(5),
+            "tracking_error_largest5": facts["tracking_err"].nlargest(5, "tracking_error_pct"),
             "nifty50_3yr_total_return_pct": facts["n50_3yr_total_pct"],
             "nifty100_3yr_total_return_pct": facts["nifty100_3yr_total_pct"],
             "top5_funds_avg_3yr_cagr_pct": facts["top5_cagr_mean"],
@@ -1072,6 +1138,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
         "recommender": {
             "risk_mapping": RISK_MAP,
             "ranking_criterion": "Sharpe ratio (Rf = 0)",
+            "scorecard_rf_rate_pct": 6.5,
             "recommendations": {
                 level: facts["rec_tables"][level][["pick", "scheme_name", "risk_grade", "sharpe", "cagr_3yr_pct", "expense_ratio_pct", "max_drawdown_pct"]]
                 for level in ["Low", "Moderate", "High"]
@@ -1081,14 +1148,18 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
         "limitations": {
             "caveats": [
                 {"topic": "NAV history length", "fact": f"{facts['nav_years']:.2f} years ({facts['nav_min_date']} to {facts['nav_max_date']}), so 5-year CAGR cannot be computed from NAVs."},
+                {"topic": "Data authenticity (project brief)", "fact": AUTHENTICITY_PLAIN},
+                {"topic": "AUM coverage", "fact": f"AUM covers {facts['aum_n_houses']} tracked fund houses only; the project brief puts the industry at {BRIEF_INDUSTRY_AUM_LC} lakh crore INR across {BRIEF_INDUSTRY_SCHEMES:,} schemes (December 2025)."},
+                {"topic": "Scheme performance file", "fact": f"07_scheme_performance.csv is a single snapshot of {facts['nav_master_n_funds']} schemes without stated calculation windows; rank agreement with computed metrics is weak (Spearman {facts['reported_vs_computed']['spearman_cagr_3yr']:.2f} for 3-year CAGR, {facts['reported_vs_computed']['spearman_sharpe']:.2f} for Sharpe)."},
+                {"topic": "Use of rankings", "fact": NOT_ADVICE},
                 {"topic": "AUM snapshot count", "fact": f"{facts['aum_n_dates']} snapshot dates ({facts['aum_earliest_date']} to {facts['aum_latest_date']})."},
                 {"topic": "Category-flow window", "fact": f"{facts['cat_n_months']} monthly observations ({facts['cat_min_month']} to {facts['cat_max_month']})."},
                 {"topic": "Transaction date range", "fact": f"{facts['tx_min_date']} to {facts['tx_max_date']} across {facts['tx_count']:,} records."},
                 {"topic": "Median |beta| and R-squared", "fact": f"Median |beta| is {facts['median_abs_beta']:.2f} and median R-squared is {facts['median_r2']:.2f}; fund NAVs behave unlike the benchmark indices."},
-                {"topic": "NIFTY50 3-yr total change vs top-5 CAGR", "fact": f"NIFTY50 3-yr total return is {facts['n50_3yr_total_pct']:.2f}% ({facts['n50_3yr_cagr_pct']:.2f}% CAGR) vs {facts['top5_cagr_mean']:.2f}% mean 3-yr CAGR for top-5 funds."},
+                {"topic": "NIFTY50 3-yr total change vs top-5 CAGR", "fact": f"In the supplied dataset, NIFTY50 3-yr total return is {facts['n50_3yr_total_pct']:.2f}% ({facts['n50_3yr_cagr_pct']:.2f}% CAGR) vs {facts['top5_cagr_mean']:.2f}% mean 3-yr CAGR for top-5 funds."},
                 {"topic": "SIP median gap", "fact": f"Median inter-SIP gap is {facts['sip_median_gap']:.2f} days ({facts['at_risk_default_pct']:.2f}% flagged at >35 days) due to irregular transaction spacing."},
                 {"topic": "Scheme-code mismatch", "fact": f"Scheme codes in 01_fund_master.csv ({facts['nav_master_n_funds']} schemes) differ from live AMFI codes in live_nav_all.csv ({facts['live_nav_meta']['n_funds']} funds)."},
-                {"topic": "Constant risk-free rate", "fact": "Sharpe, Sortino, and alpha assume a constant 6.5% annual risk-free rate."},
+                {"topic": "Constant risk-free rate", "fact": "Scorecard Sharpe, Sortino, and alpha assume a constant 6.5% annual risk-free rate; the recommender and rolling Sharpe chart use Rf = 0."},
                 {"topic": "Unmapped benchmark funds", "fact": f"{len(facts['unmapped_funds'])} funds in 01_fund_master.csv have benchmarks not present in 10_benchmark_indices.csv."},
             ],
             "charts": {},
@@ -1100,7 +1171,7 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
                 "Capture scheduled SIP mandate dates to distinguish missed instalments from irregular transaction spacing.",
                 "Address KYC pending rates across city tiers and expand B30 retail outreach.",
                 "Extend benchmark mapping coverage for all scheme categories.",
-                "Deploy an interactive screening dashboard backed by the SQLite star schema.",
+                "Extend the existing Streamlit dashboard (dashboard/streamlit_app.py) with scheduled data refresh and hosted access.",
             ],
             "charts": {},
         },
@@ -1109,13 +1180,13 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
             "02_agenda": {"n_csvs": len(facts["dataset_rows"]), "n_funds": facts["nav_n_funds"], "n_tables": len(facts["schema_tables"])},
             "03_pipeline": {"raw_rows": facts["cleaning"]["total_raw_rows"], "cleaned_rows": facts["cleaning"]["total_cleaned_rows"], "nav_filled": facts["nav_filled_actual"], "n_tables": len(facts["schema_tables"])},
             "04_quality": {"raw_rows": facts["cleaning"]["total_raw_rows"], "nav_filled": facts["nav_filled_actual"], "failures": facts["cleaning"]["total_validation_failures"], "n_tables": len(facts["schema_tables"])},
-            "05_trends": {"sbi_aum_lakh_crore_inr": facts["sbi_latest_lc"], "total_aum_lakh_crore_inr": facts["total_aum_latest_lc"], "sbi_share_pct": facts["sbi_share_pct"], "sip_peak_crore_inr": facts["sip_peak_crore"], "sip_growth_pct": facts["sip_growth_pct"]},
-            "06_flows": {"cat_n_months": facts["cat_n_months"], "top_cat": facts["cat_top_name"], "top_cat_crore_inr": facts["cat_top_crore"], "bottom_cat": facts["cat_bottom_name"], "bottom_cat_crore_inr": facts["cat_bottom_crore"], "top10_stocks_share_pct": facts["holdings_extras"]["top10_share_of_market_value_pct"]},
+            "05_trends": {"tracked_fund_houses": facts["aum_n_houses"], "tracked_schemes": facts["aum_latest_schemes"], "brief_industry_aum_lakh_crore_inr": BRIEF_INDUSTRY_AUM_LC, "brief_industry_schemes": BRIEF_INDUSTRY_SCHEMES, "sbi_aum_lakh_crore_inr": facts["sbi_latest_lc"], "total_aum_lakh_crore_inr": facts["total_aum_latest_lc"], "sbi_share_pct": facts["sbi_share_pct"], "sip_peak_crore_inr": facts["sip_peak_crore"], "sip_growth_pct": facts["sip_growth_pct"]},
+            "06_flows": {"cat_n_months": facts["cat_n_months"], "top_cat": facts["cat_top_name"], "top_cat_crore_inr": facts["cat_top_crore"], "bottom_cat": facts["cat_bottom_name"], "bottom_cat_crore_inr": facts["cat_bottom_crore"], "equity_share_of_positive_inflows_pct": facts["eq_flow_share_of_pos_pct"]},
             "07_investors": {"tx_count": facts["tx_count"], "unique_investors": facts["tx_unique_investors"], "top_age_group": facts["top_age_group"], "top_age_pct": facts["top_age_pct"], "top_sip_state": facts["top_sip_state"], "top_sip_state_crore_inr": facts["top_sip_state_crore"], "kyc_pending_pct": facts["investor_extras"]["kyc_pending_pct_overall"]},
             "08_scorecard": {"top_fund": str(tf["scheme_name"]), "top_score": float(tf["score"]), "top_cagr_3yr_pct": float(tf["cagr_3yr_pct"]), "top_sharpe": float(tf["sharpe"])},
             "09_benchmarks": {"te_min_pct": facts["te_min"], "te_max_pct": facts["te_max"], "mapped_funds": facts["fvb_overall_n"], "beating_funds": facts["fvb_overall_beat"], "beating_pct": facts["fvb_overall_beat_pct"]},
             "10_risk": {"worst_var_fund": str(wf["scheme_name"]), "var_95_pct": float(wf["var_95_pct"]), "cvar_95_pct": float(wf["cvar_95_pct"]), "rolling_window_days": 90},
-            "11_concentration": {"hhi_n_funds": facts["hhi_n_funds"], "most_conc_fund": str(mc["scheme_name"]), "most_conc_hhi": float(mc["hhi_sector"]), "least_conc_fund": str(lc["scheme_name"]), "least_conc_hhi": float(lc["hhi_sector"])},
+            "11_concentration": {"hhi_n_funds": facts["hhi_n_funds"], "most_conc_fund": str(mc["scheme_name"]), "most_conc_hhi": float(mc["hhi_sector"]), "least_conc_fund": str(lc["scheme_name"]), "least_conc_hhi": float(lc["hhi_sector"]), "top10_stocks_share_pct": facts["holdings_extras"]["top10_share_of_market_value_pct"]},
             "12_cohorts": {"n_sip_investors": facts["n_sip_investors"], "at_risk_pct": facts["at_risk_default_pct"], "median_gap_days": facts["sip_median_gap"], "cohort_2024_investors": int(facts["cohorts_year"].loc[facts["cohorts_year"]["cohort"] == "2024", "n_investors"].iloc[0])},
             "13_recommender": {"rf_rate_pct": 0, "low_top": str(facts["rec_tables"]["Low"].iloc[0]["scheme_name"]), "mod_top": str(facts["rec_tables"]["Moderate"].iloc[0]["scheme_name"]), "high_top": str(facts["rec_tables"]["High"].iloc[0]["scheme_name"])},
             "14_caveats": {"nav_years": facts["nav_years"], "median_abs_beta": facts["median_abs_beta"], "aum_snapshots": facts["aum_n_dates"], "cat_months": facts["cat_n_months"], "unmapped_funds": len(facts["unmapped_funds"])},
@@ -1130,38 +1201,6 @@ def dump_facts(facts: dict, out_dir: Path = FACTS_DIR) -> list[Path]:
         path.write_text(json.dumps(clean_data, indent=2, ensure_ascii=False), encoding="utf-8")
         written.append(path)
     return written
-
-
-def _audit_narrative_obj(key: str, parsed: Any) -> None:
-    """Log a warning if any banned wording appears in loaded narrative text."""
-    texts: dict[str, str] = {}
-    if isinstance(parsed, dict):
-        texts[f"{key}.heading"] = str(parsed.get("heading", ""))
-        texts[f"{key}.callout"] = str(parsed.get("callout", ""))
-        for i, p in enumerate(parsed.get("paragraphs", [])):
-            texts[f"{key}.paragraphs[{i}]"] = str(p)
-        for i, b in enumerate(parsed.get("bullets", [])):
-            texts[f"{key}.bullets[{i}]"] = str(b)
-        for ck, cv in parsed.get("chart_captions", {}).items():
-            texts[f"{key}.chart_captions[{ck}]"] = str(cv)
-    elif isinstance(parsed, list):
-        for i, item in enumerate(parsed):
-            if isinstance(item, dict):
-                texts[f"{key}[{i}].title"] = str(item.get("title", ""))
-                texts[f"{key}[{i}].notes"] = str(item.get("notes", ""))
-                for j, b in enumerate(item.get("bullets", [])):
-                    texts[f"{key}[{i}].bullets[{j}]"] = str(b)
-
-    hits = audit_banned_words(texts)
-    if not hits.empty:
-        for _, row in hits.iterrows():
-            logger.warning(
-                "Banned word %r in narrative %s (line %s): %s",
-                row["matched_word"],
-                row["location"],
-                row["line_no"],
-                row["snippet"],
-            )
 
 
 def load_narrative(key: str) -> dict | list | None:
@@ -1198,7 +1237,6 @@ def load_narrative(key: str) -> dict | list | None:
             logger.warning("Invalid narrative field types in %s", path)
             return None
 
-    _audit_narrative_obj(key, parsed)
     return parsed
 
 
@@ -1213,13 +1251,20 @@ def _add_narrative_section(
     styles: dict,
     callout_color=TEAL_RL,
     first_flowable=None,
+    keep_bullets: bool = False,
+    keep_paragraphs: slice = slice(None),
+    use_narrative: bool = True,
 ) -> dict[str, str]:
     """Render a PDF section from ASI narrative JSON (or fallback text) without orphaned headings."""
-    narr = load_narrative(key)
+    narr = load_narrative(key) if use_narrative else None
     if narr is not None:
         heading = f"{section_num}. {prettify_numbers(str(narr['heading']))}"
-        paragraphs = [prettify_numbers(str(p)) for p in narr["paragraphs"]]
-        bullets = [prettify_numbers(str(b)) for b in narr["bullets"]]
+        # Narrative bullets mostly restate the paragraphs and tables, so they are off by default.
+        paragraphs = [
+            prettify_numbers(str(p).replace(" The monthly transaction trend (chart 15_monthly_tx_trend) situates this activity over time.", ""))
+            for p in narr["paragraphs"][keep_paragraphs]
+        ]
+        bullets = [prettify_numbers(str(b)) for b in narr["bullets"]] if keep_bullets else []
         callout = prettify_numbers(str(narr["callout"])) if narr.get("callout") else None
         captions = {str(k): prettify_numbers(str(v)) for k, v in narr.get("chart_captions", {}).items()}
     else:
@@ -1245,6 +1290,18 @@ def _add_narrative_section(
         story.append(Paragraph(pdf_safe(heading), styles["h1"]))
 
     return captions
+
+
+AI_TOOLS_STATEMENT = (
+    "AI language-model tools generated parts of the code in this project, including the dashboa"
+    "rd app, Monte Carlo simulation, efficient frontier, email report, scheduler, tests and rep"
+    "ort narrative (prompts and outputs are in the nebius/ and asi/ folders). AI tools were als"
+    "o used for the later fixes, the Power BI dashboard generator and export, report and slide "
+    "editing, and review. The narrative text was generated from computed facts and then edited "
+    "with AI assistance."
+)
+
+CHART_H = 7.0 * cm
 
 
 def build_pdf(facts: dict, out_path: Path) -> None:
@@ -1294,7 +1351,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     story.append(Spacer(1, 2.2 * cm))
     story.append(
         Paragraph(
-            "All figures are computed from the 10 provided CSV files unless listed in Section 2 (Data Sources, Provenance and External Assumptions).",
+            "All figures are computed from the 10 provided CSV files unless listed in Section 2 (Data Sources, Provenance and External Assumptions). " + AUTHENTICITY_PLAIN,
             styles["footnote"],
         )
     )
@@ -1313,9 +1370,11 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         "9. Risk Analysis",
         "10. Investor Behaviour and SIP Continuity",
         "11. Fund Recommender",
-        "12. Limitations and Caveats",
-        "13. Conclusions and Recommended Next Steps",
-        "14. Appendix: Database Tables and Deliverables",
+        "12. Dashboard",
+        "13. Limitations and Caveats",
+        "14. Conclusions and Recommended Next Steps",
+        "15. Appendix: Database Tables and Deliverables",
+        "16. Use of AI Tools",
     ]
     story.append(_rl_section("Table of Contents", Paragraph(toc_items[0], styles["body"]), styles, level="h1"))
     for item in toc_items[1:]:
@@ -1333,7 +1392,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         [],
         [
             f"<b>Top-ranked fund:</b> {_short_scheme(tf['scheme_name'], 50)} leads the {facts['nav_n_funds']}-fund scorecard (score {tf['score']:.2f}/100) with a 3-yr CAGR of {tf['cagr_3yr_pct']:.2f}% and Sharpe ratio of {tf['sharpe']:.2f}.",
-            f"<b>Industry concentration:</b> Across {facts['aum_n_dates']} AUM snapshots, SBI Mutual Fund holds {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.1f}% of the {facts['total_aum_latest_lc']:.2f} lakh crore INR total on {facts['aum_latest_date']}).",
+            f"<b>Tracked fund-house concentration:</b> Across {facts['aum_n_dates']} AUM snapshots, SBI Mutual Fund holds {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.1f}% of the {facts['total_aum_latest_lc']:.2f} lakh crore INR total of {facts['aum_n_houses']} tracked fund houses on {facts['aum_latest_date']}).",
             f"<b>SIP momentum:</b> Monthly SIP inflows reached a record {facts['sip_peak_crore']:,.0f} crore INR in {facts['sip_peak_month']}, up {facts['sip_growth_pct']:.1f}% from {facts['sip_first_crore']:,.0f} crore INR in {facts['sip_first_month']}.",
             f"<b>Folio expansion:</b> Total industry folios grew {facts['folio_multiple']:.2f}x from {facts['folio_first_crore']:.2f} crore ({facts['folio_first_month']}) to {facts['folio_last_crore']:.2f} crore ({facts['folio_last_month']}), with equity at {facts['equity_folio_share_pct']:.1f}%.",
             f"<b>Tail risk:</b> {_short_scheme(wf['scheme_name'], 48)} carries the steepest daily tail loss (95% VaR {wf['var_95_pct']:.2f}%, 95% CVaR {wf['cvar_95_pct']:.2f}%, worst day {wf['worst_day_pct']:.2f}%).",
@@ -1352,18 +1411,37 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         [
             f"Every analytical figure in this report is computed from the 10 provided CSV datasets, loaded into an {len(facts['schema_tables'])}-table SQLite star schema "
             f"(2 dimension tables and {len(facts['schema_tables']) - 2} fact tables).",
+            "The ETL pipeline (scripts/etl_pipeline.py) checks the raw files, cleans and validates them, loads the SQLite database and computes the performance metrics. "
+            "A live api.mfapi.in NAV pull is used only to validate the feed and scheme renames.",
         ],
         [],
         None,
         styles,
+        use_narrative=False,
     )
+    story.append(
+        _rl_callout(
+            f"<b>Data authenticity.</b> The project brief (Note on Data Authenticity, p. 21) states: \"{AUTHENTICITY_QUOTE}\"",
+            styles,
+            RED_RL,
+        )
+    )
+    story.append(Spacer(1, 0.18 * cm))
     ds_rows = [
-        [r["file"], f"{r['rows']:,}", f"{r['cols']}", r["period"]]
+        [
+            r["file"],
+            f"{r['rows']:,}",
+            f"{r['cols']}",
+            r["period"] + (
+                f"; {facts['nav_orig_actual']:,} raw + {facts['nav_filled_actual']:,} forward-filled"
+                if r["file"] == "02_nav_history.csv" else ""
+            ),
+        ]
         for r in facts["dataset_rows"]
     ]
     story.append(
         KeepTogether([
-            _rl_table(["Processed File", "Rows", "Cols", "Period / Scope"], ds_rows, None, {1, 2}, styles),
+            _rl_table(["Processed File", "Cleaned Rows", "Cols", "Period / Scope"], ds_rows, [4.8 * cm, 2.2 * cm, 1.2 * cm, 9.0 * cm], {1, 2}, styles),
             Spacer(1, 0.25 * cm),
         ])
     )
@@ -1389,14 +1467,6 @@ def build_pdf(facts: dict, out_path: Path) -> None:
             styles,
         )
     )
-    story.append(Spacer(1, 0.25 * cm))
-    story.append(
-        Paragraph(
-            f"<b>SQLite Star Schema ({len(facts['schema_tables'])} tables from sql/schema.sql):</b> " + ", ".join(facts["schema_tables"]) + ".",
-            styles["body"],
-        )
-    )
-
     # 3. Data Quality and Cleaning
     cl = facts["cleaning"]
     _add_narrative_section(
@@ -1427,7 +1497,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         "market_trends",
         "Market and Industry Trends",
         [
-            f"Tracked AUM rose from {facts['total_aum_earliest_lc']:.2f} lakh crore INR ({facts['aum_earliest_date']}) to {facts['total_aum_latest_lc']:.2f} lakh crore INR ({facts['aum_latest_date']}), "
+            f"AUM of the {facts['aum_n_houses']} tracked fund houses rose from {facts['total_aum_earliest_lc']:.2f} lakh crore INR ({facts['aum_earliest_date']}) to {facts['total_aum_latest_lc']:.2f} lakh crore INR ({facts['aum_latest_date']}), "
             f"with SBI Mutual Fund leading at {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.1f}%). "
             f"Monthly SIP inflows peaked at {facts['sip_peak_crore']:,.0f} crore INR in {facts['sip_peak_month']}, while industry folios expanded {facts['folio_multiple']:.2f}x."
         ],
@@ -1437,13 +1507,12 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     )
     mt_chart_fallbacks = [
         ("01_nav_trend", f"NAV history spans {facts['nav_n_funds']} schemes from {facts['nav_min_date']} to {facts['nav_max_date']} ({facts['nav_years']:.2f} years)."),
-        ("02_aum_grouped_bar", f"Total tracked AUM expanded from {facts['total_aum_earliest_lc']:.2f} lakh crore INR ({facts['aum_earliest_date']}) to {facts['total_aum_latest_lc']:.2f} lakh crore INR ({facts['aum_latest_date']})."),
-        ("13_sbi_aum_share", f"SBI Mutual Fund accounts for {facts['sbi_share_pct']:.1f}% ({facts['sbi_latest_lc']:.2f} lakh crore INR) of tracked AUM as of {facts['aum_latest_date']}."),
+        ("02_aum_grouped_bar", f"AUM across {facts['aum_n_houses']} tracked fund houses expanded from {facts['total_aum_earliest_lc']:.2f} lakh crore INR ({facts['aum_earliest_date']}) to {facts['total_aum_latest_lc']:.2f} lakh crore INR ({facts['aum_latest_date']})."),
         ("03_sip_inflow_trend", f"Monthly SIP inflows peaked at {facts['sip_peak_crore']:,.0f} crore INR ({facts['sip_peak_month']}); active SIP accounts reached {facts['sip_last_accounts_crore']:.2f} crore."),
         ("10_folio_growth", f"Industry folios grew {facts['folio_multiple']:.2f}x to {facts['folio_last_crore']:.2f} crore, led by equity folios ({facts['equity_folio_share_pct']:.1f}%)."),
     ]
     for ckey, fcap in mt_chart_fallbacks:
-        story.append(KeepTogether([_rl_image(facts["charts"][ckey]), Paragraph(pdf_safe(mt_caps.get(ckey, fcap)), styles["caption"])]))
+        story.append(KeepTogether([_rl_image(facts["charts"][ckey], max_h=CHART_H), Paragraph(pdf_safe(mt_caps.get(ckey, fcap)), styles["caption"])]))
 
     # 5. Category Flows and Portfolio Composition
     fc_caps = _add_narrative_section(
@@ -1461,10 +1530,9 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     )
     for ckey, fcap in [
         ("04_category_inflow_heatmap", f"Category net inflows cover {facts['cat_n_months']} months ({facts['cat_min_month']} to {facts['cat_max_month']})."),
-        ("19_net_category_inflow_total", f"Cumulative net inflows were highest in {facts['cat_top_name']} ({facts['cat_top_crore']:,.0f} crore INR) and lowest in {facts['cat_bottom_name']} ({facts['cat_bottom_crore']:,.0f} crore INR)."),
         ("12_sector_allocation_donut", f"Portfolio holdings ({facts['hold_rows']} rows across {facts['hold_stocks']} stocks and {facts['hold_sectors']} sectors) are led by {facts['hold_top_sector']}."),
     ]:
-        story.append(KeepTogether([_rl_image(facts["charts"][ckey]), Paragraph(pdf_safe(fc_caps.get(ckey, fcap)), styles["caption"])]))
+        story.append(KeepTogether([_rl_image(facts["charts"][ckey], max_h=CHART_H), Paragraph(pdf_safe(fc_caps.get(ckey, fcap)), styles["caption"])]))
 
     top10_stk_rows = [
         [r["stock_symbol"], r["stock_name"], f"{r['total_market_value_cr']:,.2f}", f"{int(r['n_funds'])}"]
@@ -1495,34 +1563,10 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     )
     for ckey, fcap in [
         ("05_age_group_pie", f"Age distribution: {facts['top_age_group']} is the largest cohort ({facts['top_age_pct']:.1f}% of transactions)."),
-        ("06_sip_amount_by_age_box", "SIP ticket-size dispersion across investor age groups."),
         ("08_sip_by_state", f"Geographic SIP concentration: {facts['top_sip_state']} leads with {facts['top_sip_state_crore']:.2f} crore INR."),
-        ("09_t30_vs_b30_pie", f"City-tier split: T30 accounts for {facts['t30_pct']:.1f}% vs B30 {facts['b30_pct']:.1f}%."),
         ("14_tx_type_mix", "Transaction type share across SIP, Lumpsum, and Redemption."),
     ]:
-        story.append(KeepTogether([_rl_image(facts["charts"][ckey]), Paragraph(pdf_safe(ig_caps.get(ckey, fcap)), styles["caption"])]))
-
-    inv_ext = facts["investor_extras"]
-    city_rows = [[c["city"], f"{c['sip_cr']:,.2f}"] for c in inv_ext["top5_cities_by_sip_cr"]]
-    pay_kyc_rows = [
-        [f"Mean SIP ({mode})", f"{val:,.2f} INR"]
-        for mode, val in inv_ext["mean_sip_by_payment_mode"].items()
-    ] + [
-        ["KYC Pending (Overall)", f"{inv_ext['kyc_pending_pct_overall']:.2f}%"],
-        *[
-            [f"KYC Pending ({tier})", f"{val:.2f}%"]
-            for tier, val in inv_ext["kyc_pending_pct_by_city_tier"].items()
-        ],
-    ]
-    story.append(
-        KeepTogether([
-            Paragraph("Top 5 Cities by SIP Amount & Payment / KYC Summary", styles["h2"]),
-            _rl_table(["Top City", "SIP Amount (Cr INR)"], city_rows, None, {1}, styles),
-            Spacer(1, 0.2 * cm),
-            _rl_table(["Investor Metric", "Value"], pay_kyc_rows, None, {1}, styles),
-            Spacer(1, 0.2 * cm),
-        ])
-    )
+        story.append(KeepTogether([_rl_image(facts["charts"][ckey], max_h=CHART_H), Paragraph(pdf_safe(ig_caps.get(ckey, fcap)), styles["caption"])]))
 
     # 7. Fund Performance and Scorecard Analysis
     perf_caps = _add_narrative_section(
@@ -1557,13 +1601,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
             Spacer(1, 0.25 * cm),
         ])
     )
-    story.append(
-        KeepTogether([
-            _rl_image(facts["charts"]["report_top10_scorecard"]),
-            Paragraph(pdf_safe(perf_caps.get("report_top10_scorecard", "Top 10 funds by composite scorecard.")), styles["caption"]),
-        ])
-    )
-
+    story.append(_rl_callout(NOT_ADVICE, styles, RED_RL))
     # 8. Benchmark Comparison and Tracking Error
     bm_caps = _add_narrative_section(
         story,
@@ -1571,12 +1609,13 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         "benchmarks",
         "Benchmark Comparison and Tracking Error",
         [
-            f"Across {facts['fvb_overall_n']} funds mapped to the 7 benchmark indices in 10_benchmark_indices.csv, {facts['fvb_overall_beat']} ({facts['fvb_overall_beat_pct']:.1f}%) beat their mapped benchmark's 3-year CAGR "
+            f"Across {facts['fvb_overall_n']} funds mapped to the 7 benchmark indices in 10_benchmark_indices.csv, {facts['fvb_overall_beat']} ({facts['fvb_overall_beat_pct']:.1f}%) beat their mapped benchmark's 3-year CAGR in the supplied dataset "
             f"({len(facts['unmapped_funds'])} funds remain unmapped). Annualized tracking error ranges from {facts['te_min']:.2f}% to {facts['te_max']:.2f}%."
         ],
         [],
         None,
         styles,
+        keep_paragraphs=slice(1, None),
     )
     idx_rows = [
         [
@@ -1591,7 +1630,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     ]
     story.append(
         KeepTogether([
-            Paragraph("Benchmark Index Performance Summary (7 Indices)", styles["h2"]),
+            Paragraph("Benchmark Index Performance in the Supplied Dataset (7 Indices)", styles["h2"]),
             _rl_table(["Index", "Days", "3Y Ret %", "3Y CAGR %", "Ann Vol %", "Max DD %"], idx_rows, None, {1, 2, 3, 4, 5}, styles),
             Spacer(1, 0.25 * cm),
         ])
@@ -1609,18 +1648,25 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     )
     story.append(
         KeepTogether([
-            _rl_image(facts["charts"]["benchmark_comparison"]),
+            _rl_image(facts["charts"]["benchmark_comparison"], max_h=CHART_H),
             Paragraph(
                 pdf_safe(bm_caps.get("benchmark_comparison", f"Benchmark comparison vs NIFTY50 and NIFTY100; annualized tracking error ranges from {facts['te_min']:.2f}% to {facts['te_max']:.2f}%.")),
                 styles["caption"],
             ),
         ])
     )
+    te_wide = facts["tracking_err"].pivot(index="fund", columns="benchmark", values="tracking_error_pct")
+    te_wide = te_wide.loc[facts["tracking_err"]["fund"].drop_duplicates()]
     te_rows = [
-        [_short_scheme(r["fund"], 45), str(r["benchmark"]), f"{r['tracking_error_pct']:.2f}"]
-        for _, r in facts["tracking_err"].head(5).iterrows()
+        [_short_scheme(fund, 45), f"{r['NIFTY50']:.2f}", f"{r['NIFTY100']:.2f}"]
+        for fund, r in te_wide.iterrows()
     ]
-    story.append(_rl_table(["Top-5 Fund", "Benchmark", "Tracking Error (%)"], te_rows, None, {2}, styles))
+    story.append(
+        KeepTogether([
+            Paragraph("Tracking Error of the Top-5 Funds (3 Years, %)", styles["h2"]),
+            _rl_table(["Top-5 Fund", "vs NIFTY50", "vs NIFTY100"], te_rows, None, {1, 2}, styles),
+        ])
+    )
 
     # 9. Risk Analysis
     risk_caps = _add_narrative_section(
@@ -1653,13 +1699,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     )
     story.append(
         KeepTogether([
-            _rl_image(facts["charts"]["report_var_top10"]),
-            Paragraph(pdf_safe(risk_caps.get("report_var_top10", "Daily 95% VaR and CVaR tail-loss magnitudes for the 10 riskiest schemes.")), styles["caption"]),
-        ])
-    )
-    story.append(
-        KeepTogether([
-            _rl_image(facts["charts"]["rolling_sharpe"]),
+            _rl_image(facts["charts"]["rolling_sharpe"], max_h=CHART_H),
             Paragraph(pdf_safe(risk_caps.get("rolling_sharpe", "Rolling 90-day Sharpe ratio across top-ranked schemes.")), styles["caption"]),
         ])
     )
@@ -1690,7 +1730,7 @@ def build_pdf(facts: dict, out_path: Path) -> None:
     )
     coh_rows = [
         [str(r["cohort"]), f"{int(r['n_investors']):,}", f"{r['avg_sip_inr']:,.2f}", f"{r['total_invested_cr']:,.2f}", _short_scheme(r["top_fund_preference"], 26), f"{r['top_fund_share_pct']:.2f}%"]
-        for _, r in pd.concat([facts["cohorts_year"], facts["cohorts_half"]], ignore_index=True).iterrows()
+        for _, r in _cohort_rows(facts).iterrows()
     ]
     story.append(
         _rl_table(
@@ -1712,14 +1752,13 @@ def build_pdf(facts: dict, out_path: Path) -> None:
             Spacer(1, 0.2 * cm),
         ])
     )
-    story.append(
-        _rl_callout(
+    if load_narrative("behaviour") is None:
+        story.append(_rl_callout(
             f"<b>SIP Continuity Caveat:</b> Out of {facts['n_sip_investors']:,} SIP investors, {facts['at_risk_default']:,} ({facts['at_risk_default_pct']:.1f}%) exceed the 35-day gap threshold. "
             f"Because transaction dates exhibit irregular transaction spacing (median gap {facts['sip_median_gap']:.1f} days), this metric is highly sensitive to the chosen threshold.",
             styles,
             RED_RL,
-        )
-    )
+        ))
 
     # 11. Fund Recommender
     _add_narrative_section(
@@ -1728,12 +1767,17 @@ def build_pdf(facts: dict, out_path: Path) -> None:
         "recommender",
         "Fund Recommender",
         [
-            "scripts/recommender.py maps 3 user risk appetites onto 5 dataset risk_grade values: Low -> [Low], Moderate -> [Moderate, Moderately High], High -> [High, Very High], ranking eligible funds by Sharpe ratio (Rf = 0)."
+            "scripts/recommender.py maps 3 user risk appetites onto 5 dataset risk_grade values: Low -> [Low], Moderate -> [Moderate, Moderately High], High -> [High, Very High], ranking eligible funds by Sharpe ratio (Rf = 0).",
+            "These Sharpe values differ from the scorecard's, which uses a 6.5% risk-free rate. Liquid-fund Sharpe ratios are very high because daily volatility is close to zero. "
+            "Maximum drawdowns in these tables are the reported figures from 07_scheme_performance.csv.",
         ],
         [],
         None,
         styles,
+        use_narrative=False,
     )
+    story.append(_rl_callout(NOT_ADVICE, styles, RED_RL))
+    story.append(Spacer(1, 0.18 * cm))
     for level in ["Low", "Moderate", "High"]:
         df_rec = facts["rec_tables"][level]
         r_rows = [
@@ -1755,61 +1799,96 @@ def build_pdf(facts: dict, out_path: Path) -> None:
             ])
         )
 
-    # 12. Limitations and Caveats
+    # 12. Dashboard
+    story.append(PageBreak())
+    story.append(
+        _rl_section(
+            "12. Dashboard",
+            Paragraph(
+                "The Power BI dashboard (dashboard/bluestock_mf_dashboard.pbix, exported to dashboard/Dashboard.pdf) has four report pages "
+                "with slicers, plus a NAV Detail drill-through from the fund scorecard.",
+                styles["body"],
+            ),
+            styles,
+        )
+    )
+    for fname, page, caption in DASHBOARD_PAGES:
+        story.append(
+            KeepTogether([
+                _rl_image(require_file(DASHBOARD_DIR / fname), max_w=17.0 * cm, max_h=10.4 * cm),
+                Paragraph(pdf_safe(f"{page}: {caption}"), styles["caption"]),
+            ])
+        )
+
+    # 13. Limitations and Caveats
     _add_narrative_section(
         story,
-        12,
+        13,
         "limitations",
         "Limitations and Caveats",
         [],
         [
+            f"<b>Data authenticity:</b> {AUTHENTICITY_PLAIN}",
             f"<b>5-year CAGR unavailable:</b> NAV history covers {facts['nav_years']:.2f} years ({facts['nav_min_date']} to {facts['nav_max_date']}), so 5-year rolling/trailing CAGR cannot be computed from NAVs.",
-            f"<b>Fund NAVs vs. benchmark indices:</b> NAV series behave unlike the benchmark indices: median |beta| in alpha_beta.csv is {facts['median_abs_beta']:.4f} (median R-squared {facts['median_r2']:.6f}). Over the last 3 years NIFTY50 returned {facts['n50_3yr_cagr_pct']:.2f}% CAGR ({facts['n50_3yr_total_pct']:.1f}% total) vs. {facts['top5_cagr_mean']:.2f}% average 3-yr CAGR for the top-5 funds.",
+            f"<b>Fund NAVs vs. benchmark indices:</b> NAV series behave unlike the benchmark indices: median |beta| in alpha_beta.csv is {facts['median_abs_beta']:.4f} (median R-squared {facts['median_r2']:.6f}). Over the last 3 years in the supplied dataset NIFTY50 returned {facts['n50_3yr_cagr_pct']:.2f}% CAGR ({facts['n50_3yr_total_pct']:.1f}% total) vs. {facts['top5_cagr_mean']:.2f}% average 3-yr CAGR for the top-5 funds.",
             f"<b>Short observation windows:</b> AUM spans {facts['aum_n_dates']} snapshots, category inflows cover {facts['cat_n_months']} months, and investor transactions span {facts['tx_min_date']} to {facts['tx_max_date']} with irregular transaction spacing.",
-            f"<b>Scheme-code differences & constant Rf:</b> Scheme codes in 01_fund_master.csv differ from live AMFI codes; {len(facts['unmapped_funds'])} funds lack a matching index in 10_benchmark_indices.csv; Sharpe, Sortino, and alpha assume a constant Rf = 6.5%.",
+            f"<b>Scheme-code differences & constant Rf:</b> Scheme codes in 01_fund_master.csv differ from live AMFI codes; {len(facts['unmapped_funds'])} funds lack a matching index in 10_benchmark_indices.csv; scorecard Sharpe, Sortino, and alpha assume a constant Rf = 6.5% (recommender and rolling Sharpe use Rf = 0).",
         ],
         None,
         styles,
+        keep_bullets=True,
     )
 
-    # 13. Conclusions and Recommended Next Steps
+    story.append(
+        _rl_callout(
+            f"<b>Data authenticity (project brief, p. 21):</b> \"{AUTHENTICITY_QUOTE}\" Findings based on NAVs or transactions describe this dataset, not live markets or real investors. {NOT_ADVICE}",
+            styles,
+            RED_RL,
+        )
+    )
+
+    # 14. Conclusions and Recommended Next Steps
     _add_narrative_section(
         story,
-        13,
+        14,
         "conclusions",
         "Conclusions and Recommended Next Steps",
         [],
         [
-            f"Industry scale is concentrated in top AMCs (SBI MF at {facts['sbi_share_pct']:.1f}%) while retail participation is broadening ({facts['folio_multiple']:.2f}x folio growth, record {facts['sip_peak_crore']:,.0f} crore INR monthly SIP).",
-            "Risk-adjusted scoring separates consistent large/mid-cap performers from high-volatility small-cap funds that dominate tail-risk (VaR/CVaR) rankings.",
+            f"SBI MF holds {facts['sbi_share_pct']:.1f}% of AUM across the {facts['aum_n_houses']} tracked fund houses, while retail participation is broadening ({facts['folio_multiple']:.2f}x folio growth, record {facts['sip_peak_crore']:,.0f} crore INR monthly SIP).",
+            "In this dataset, risk-adjusted scoring separates large/mid-cap schemes from small-cap schemes that dominate tail-risk (VaR/CVaR) rankings. " + NOT_ADVICE,
             "<b>Next Step 1:</b> Integrate live AMFI NAV feeds and benchmark-aligned return series to validate beta and alpha.",
             "<b>Next Step 2:</b> Capture scheduled SIP mandate dates to measure genuine investor churn.",
-            "<b>Next Step 3:</b> Deploy an interactive dashboard backed by bluestock_mf.db for self-serve screening.",
+            "<b>Next Step 3:</b> Publish the Power BI dashboard (dashboard/bluestock_mf_dashboard.pbix) to Power BI Service with scheduled refresh, and host the Streamlit app (dashboard/streamlit_app.py).",
         ],
         None,
         styles,
+        keep_bullets=True,
+        keep_paragraphs=slice(2, 3),
     )
 
-    # 14. Appendix
+    # 15. Appendix
     if facts["db_exists"]:
-        db_rows = [[r["table"], f"{r['rows']:,}"] for r in facts["db_counts"]]
-        db_flowable = _rl_table(["SQLite Table (bluestock_mf.db)", "Row Count"], db_rows, None, {1}, styles)
+        tables = "SQLite tables in bluestock_mf.db (rows): " + ", ".join(
+            f"{r['table']} ({r['rows']:,})" for r in facts["db_counts"]
+        ) + "."
     else:
-        db_flowable = Paragraph("SQLite database data/db/bluestock_mf.db was not present at build time; table counts skipped.", styles["body"])
-    story.append(_rl_section("14. Appendix: Database Tables and Deliverables", db_flowable, styles, level="h1"))
-    story.append(Spacer(1, 0.25 * cm))
+        tables = "SQLite database data/db/bluestock_mf.db was not present at build time; table counts skipped."
+    story.append(_rl_section("15. Appendix: Database Tables and Deliverables", Paragraph(tables, styles["body"]), styles, level="h1"))
     story.append(
         Paragraph(
-            "<b>Deliverables:</b> reports/Final_Report.pdf, reports/Presentation.pptx, data/db/bluestock_mf.db, scripts/recommender.py, and processed analytics CSVs/charts.",
+            "<b>Deliverables:</b> reports/Final_Report.pdf, reports/Presentation.pptx, dashboard/bluestock_mf_dashboard.pbix, dashboard/Dashboard.pdf, data/db/bluestock_mf.db, scripts/recommender.py, and processed analytics CSVs/charts.",
             styles["body"],
         )
     )
+
+    story.append(_rl_section("16. Use of AI Tools", Paragraph(pdf_safe(AI_TOOLS_STATEMENT), styles["body"]), styles, level="h1"))
 
     doc.build(story, onLaterPages=draw_later_pages)
 
 
 def build_pptx(facts: dict, out_path: Path) -> None:
-    """Build reports/Presentation.pptx (16:9 widescreen, 15 slides)."""
+    """Build reports/Presentation.pptx (16:9 widescreen, the brief's 12-slide order)."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     prs = Presentation()
     prs.slide_width = Inches(13.333)
@@ -1876,25 +1955,57 @@ def build_pptx(facts: dict, out_path: Path) -> None:
     p2.space_before = Pt(28)
     _set_notes(s1, n1)
 
-    # 2. Agenda
+    # 2. Problem & Objective
     s2 = prs.slides.add_slide(blank)
-    t2, b2, n2 = _slide_copy(
-        1,
-        "Agenda: From Raw Data to Actionable Fund Insights",
+    _add_slide_header(s2, "Problem & Objective", sw)
+    _add_bullets(
+        s2,
         [
-            "Data pipeline, star schema, and automated quality checks",
-            "Industry AUM, SIP inflows, and folio expansion trends",
-            "Investor demographics, geography, and transaction behaviour",
-            "Composite fund scorecard, benchmarks, VaR, and sector HHI",
-            "Risk-mapped fund recommender, caveats, and next steps",
+            "Problem: investors and advisors struggle to pick funds with data, because data is fragmented.",
+            "Unified analytics platforms are lacking and the risk and return metrics are complex.",
+            "Objective: bring 10 datasets into one cleaned SQLite warehouse.",
+            f"Objective: compare {facts['nav_n_funds']} schemes on return, risk, cost and benchmark behaviour.",
+            "Objective: analyse investor transaction patterns and SIP continuity.",
+            "Objective: present the results in a dashboard, a report and a fund recommender.",
         ],
-        f"This deck covers five areas across {facts['nav_n_funds']} schemes and {len(facts['schema_tables'])} warehouse tables. All metrics are computed directly from processed project outputs.",
+        0.7, 1.6, 11.9, 5.2, font_size=20, max_chars=200,
     )
-    _add_slide_header(s2, t2, sw)
-    _add_bullets(s2, b2, 0.7, 1.5, 11.8, 5.2, font_size=20, max_bullets=5)
-    _set_notes(s2, n2)
+    _set_notes(s2, "The problem statement follows the project brief; the objectives are what this project delivers.")
 
-    # 3. Data & pipeline overview
+    # 3. Data sources, assumptions and authenticity
+    sd = prs.slides.add_slide(blank)
+    _add_slide_header(sd, "Data Sources and Authenticity", sw)
+    live = facts["live_nav_meta"]
+    sd_bottom = _add_ppt_table(
+        sd,
+        ["Source / Assumption", "Detail"],
+        [
+            ["Provided data", f"{len(facts['dataset_rows'])} CSV files, {facts['cleaning']['total_raw_rows']:,} raw rows"],
+            ["NAV history", f"{facts['nav_orig_actual']:,} raw rows + {facts['nav_filled_actual']:,} forward-filled; metrics use trading days"],
+            ["Live feed (validation only)", f"api.mfapi.in, {live['n_funds']} funds, {live['total_rows']:,} rows; not used in analytics"],
+            ["Risk-free rate", "6.5% for scorecard Sharpe, Sortino, alpha; 0 for recommender and rolling Sharpe"],
+            ["Annualisation", "252 trading days a year"],
+            ["City tiers", "T30 = top 30 cities by mutual fund AUM; B30 = all others"],
+            ["Benchmark mapping", f"{facts['fvb_overall_n']} funds mapped to 7 indices; {len(facts['unmapped_funds'])} unmapped"],
+        ],
+        0.55,
+        1.3,
+        12.2,
+        col_fractions=[0.28, 0.72],
+        row_height=0.46,
+        font_pt=14,
+    )
+    _add_bullets(
+        sd,
+        [
+            f"Data authenticity (project brief, p. 21): \"{AUTHENTICITY_QUOTE}\"",
+            "NAV and investor findings describe this dataset, not live markets or real investors.",
+        ],
+        0.65, sd_bottom + 0.25, 12.0, 7.3 - (sd_bottom + 0.25), font_size=14, max_chars=600,
+    )
+    _set_notes(sd, "Every analytical figure comes from the 10 provided CSV files. Industry totals are quoted from the project brief. " + AUTHENTICITY_PLAIN)
+
+    # 4. Architecture
     s3 = prs.slides.add_slide(blank)
     t3, _, n3 = _slide_copy(
         2,
@@ -1902,13 +2013,13 @@ def build_pptx(facts: dict, out_path: Path) -> None:
         [],
         f"Our pipeline ingests {facts['cleaning']['total_raw_rows']:,} raw rows across 10 CSVs, expands NAV history to {facts['nav_total_actual']:,} rows, and loads {len(facts['schema_tables'])} SQLite tables.",
     )
-    _add_slide_header(s3, t3, sw)
+    _add_slide_header(s3, f"Architecture: {t3}", sw)
     stages = [
         ("Raw CSVs", f"{len(facts['dataset_rows'])} files\n{facts['cleaning']['total_raw_rows']:,} rows"),
         ("Cleaning", f"{facts['cleaning']['total_cleaned_rows']:,} rows\n+{facts['nav_filled_actual']:,} filled"),
         ("SQLite Schema", f"{len(facts['schema_tables'])} tables\n2 dim, {len(facts['schema_tables']) - 2} fact"),
         ("Analytics", f"{facts['nav_n_funds']} funds\nVaR, HHI, Score"),
-        ("Insights", "PDF, PPTX &\nRecommender"),
+        ("Outputs", "Dashboards, PDF,\nPPTX, Recommender"),
     ]
     box_w, box_h, gap, start_x, y_box = 2.05, 1.55, 0.48, 0.55, 2.35
     for idx, (label, sub) in enumerate(stages):
@@ -1938,93 +2049,34 @@ def build_pptx(facts: dict, out_path: Path) -> None:
             arr.fill.solid()
             arr.fill.fore_color.rgb = TEAL_PPT
             arr.line.fill.background()
+    _add_bullets(
+        s3,
+        [
+            f"{facts['cleaning']['total_validation_failures']} validation failures across {facts['cleaning']['total_raw_rows']:,} raw rows.",
+            f"{facts['nav_filled_actual']:,} forward-filled NAV rows are flagged and excluded from return metrics.",
+        ],
+        0.65, 5.6, 12.0, 1.4, font_size=18,
+    )
     _set_notes(s3, n3)
 
-    # 4. Data quality in numbers
-    s4 = prs.slides.add_slide(blank)
-    t4, _, n4 = _slide_copy(
-        3,
-        "Automated Cleaning Preserved Data Integrity with Zero Dropped Rows",
-        [],
-        f"All {facts['cleaning']['total_raw_rows']:,} raw rows passed schema and range checks with {facts['cleaning']['total_validation_failures']} failures. Calendar forward-filling added {facts['nav_filled_actual']:,} NAV rows.",
-    )
-    _add_slide_header(s4, t4, sw)
-    kpis = [
-        (f"{facts['cleaning']['total_raw_rows']:,}", "Raw Rows Ingested", "Across 10 source CSVs"),
-        (f"{facts['nav_filled_actual']:,}", "Forward-Filled NAVs", f"Total {facts['nav_total_actual']:,} NAV rows"),
-        (f"{facts['cleaning']['total_validation_failures']}", "Validation Failures", "Zero anomalies dropped"),
-        (f"{len(facts['schema_tables'])}", "Warehouse Tables", "Loaded into SQLite schema"),
-    ]
-    kw, kh, kx0, kgap = 2.75, 2.7, 0.65, 0.35
-    for i, (num, title, sub) in enumerate(kpis):
-        x = kx0 + i * (kw + kgap)
-        card = s4.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(2.1), Inches(kw), Inches(kh))
-        card.fill.solid()
-        card.fill.fore_color.rgb = LIGHT_BG_PPT
-        card.line.color.rgb = TEAL_PPT
-        card.line.width = Pt(1.5)
-        tf = card.text_frame
-        tf.word_wrap = True
-        p1 = tf.paragraphs[0]
-        p1.text = num
-        p1.font.name = "Calibri"
-        p1.font.size = Pt(34)
-        p1.font.bold = True
-        p1.font.color.rgb = NAVY_PPT
-        p1.alignment = PP_ALIGN.CENTER
-        p2 = tf.add_paragraph()
-        p2.text = title
-        p2.font.name = "Calibri"
-        p2.font.size = Pt(17)
-        p2.font.bold = True
-        p2.font.color.rgb = TEAL_PPT
-        p2.alignment = PP_ALIGN.CENTER
-        p2.space_before = Pt(10)
-        p3 = tf.add_paragraph()
-        p3.text = sub
-        p3.font.name = "Calibri"
-        p3.font.size = Pt(16)
-        p3.font.color.rgb = MUTED_PPT
-        p3.alignment = PP_ALIGN.CENTER
-        p3.space_before = Pt(6)
-    _set_notes(s4, n4)
-
-    # 5. Industry trends (fixed title from computed values)
+    # 5. EDA highlights: industry trends
     s5 = prs.slides.add_slide(blank)
     t5, b5, n5 = _slide_copy(
         4,
-        f"SBI Leads With {facts['sbi_latest_lc']:.1f}L Cr of {facts['total_aum_latest_lc']:.1f}L Cr Tracked AUM",
+        f"SBI Leads With {facts['sbi_latest_lc']:.1f}L Cr of {facts['total_aum_latest_lc']:.1f}L Cr Across 10 Tracked Houses",
         [
-            f"SBI MF holds {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.1f}% share) as of {facts['aum_latest_date']}.",
+            f"SBI MF holds {facts['sbi_latest_lc']:.2f} lakh crore INR ({facts['sbi_share_pct']:.1f}% of 10 tracked fund houses) as of {facts['aum_latest_date']}.",
             f"Monthly SIP inflows surged {facts['sip_growth_pct']:.1f}% to {facts['sip_peak_crore']:,.0f} crore INR ({facts['sip_peak_month']}).",
         ],
-        f"Tracked AUM reached {facts['total_aum_latest_lc']:.2f} lakh crore INR on {facts['aum_latest_date']}, with SBI MF holding {facts['sbi_share_pct']:.1f}%. SIP inflows peaked at {facts['sip_peak_crore']:,.0f} crore INR.",
+        f"AUM of the 10 tracked fund houses reached {facts['total_aum_latest_lc']:.2f} lakh crore INR on {facts['aum_latest_date']}, with SBI MF holding {facts['sbi_share_pct']:.1f}%. SIP inflows peaked at {facts['sip_peak_crore']:,.0f} crore INR.",
     )
-    _add_slide_header(s5, t5, sw)
+    _add_slide_header(s5, f"EDA: {t5}", sw)
     _add_picture_fit(s5, facts["charts"]["02_aum_grouped_bar"], 0.55, 1.3, 6.0, 4.3)
     _add_picture_fit(s5, facts["charts"]["03_sip_inflow_trend"], 6.75, 1.3, 6.0, 4.3)
     _add_bullets(s5, b5, 0.65, 5.75, 12.0, 1.4, font_size=15, max_bullets=2)
     _set_notes(s5, n5)
 
-    # 6. Where money flows
-    s6 = prs.slides.add_slide(blank)
-    top_stk = facts["holdings_extras"]["top10_stocks"][0]
-    t6, b6, n6 = _slide_copy(
-        5,
-        f"{facts['cat_top_name']} Leads Category Inflows Over {facts['cat_n_months']} Months",
-        [
-            f"{facts['cat_top_name']} attracted {facts['cat_top_crore']:,.0f} crore INR in cumulative net inflows.",
-            f"{facts['cat_bottom_name']} recorded the lowest total at {facts['cat_bottom_crore']:,.0f} crore INR.",
-            f"Top 10 stocks represent {facts['holdings_extras']['top10_share_of_market_value_pct']:.1f}% of holdings (led by {top_stk['stock_symbol']}).",
-        ],
-        f"Across {facts['cat_n_months']} months ({facts['cat_min_month']} to {facts['cat_max_month']}), {facts['cat_top_name']} led net inflows at {facts['cat_top_crore']:,.0f} crore INR.",
-    )
-    _add_slide_header(s6, t6, sw)
-    _add_picture_fit(s6, facts["charts"]["04_category_inflow_heatmap"], 0.55, 1.3, 8.2, 5.6)
-    _add_bullets(s6, b6, 8.95, 1.8, 3.85, 4.5, font_size=16, max_bullets=4)
-    _set_notes(s6, n6)
-
-    # 7. Investors and geography
+    # 6. EDA highlights: investors and geography
     s7 = prs.slides.add_slide(blank)
     t7, b7, n7 = _slide_copy(
         6,
@@ -2035,13 +2087,13 @@ def build_pptx(facts: dict, out_path: Path) -> None:
         ],
         f"We analyzed {facts['tx_count']:,} transactions from {facts['tx_unique_investors']:,} investors. Age group {facts['top_age_group']} accounts for {facts['top_age_pct']:.1f}% and {facts['top_sip_state']} leads SIP value.",
     )
-    _add_slide_header(s7, t7, sw)
+    _add_slide_header(s7, f"EDA: {t7}", sw)
     _add_picture_fit(s7, facts["charts"]["05_age_group_pie"], 0.55, 1.3, 5.9, 4.35)
     _add_picture_fit(s7, facts["charts"]["08_sip_by_state"], 6.75, 1.3, 6.0, 4.35)
     _add_bullets(s7, b7, 0.65, 5.8, 12.0, 1.4, font_size=15, max_bullets=2)
     _set_notes(s7, n7)
 
-    # 8. Fund performance scorecard (top 6 rows, narrow # / wide scheme, bullets below bottom_y)
+    # 7. Performance metrics: scorecard
     s8 = prs.slides.add_slide(blank)
     t8, b8, n8 = _slide_copy(
         7,
@@ -2052,7 +2104,7 @@ def build_pptx(facts: dict, out_path: Path) -> None:
         ],
         f"The top-ranked scheme scores {facts['top_fund']['score']:.2f} out of 100 with {facts['top_fund']['cagr_3yr_pct']:.2f}% 3-year CAGR and {facts['top_fund']['sharpe']:.2f} Sharpe ratio.",
     )
-    _add_slide_header(s8, t8, sw)
+    _add_slide_header(s8, f"Performance: {t8}", sw)
     top6 = facts["top10_scorecard"].head(6)
     s8_rows = [
         [
@@ -2081,34 +2133,12 @@ def build_pptx(facts: dict, out_path: Path) -> None:
     _add_bullets(s8, b8, 0.65, s8_bottom_y + 0.22, 12.0, 7.2 - (s8_bottom_y + 0.22), font_size=15, max_bullets=2)
     _set_notes(s8, n8)
 
-    # 9. Benchmark comparison
-    s9 = prs.slides.add_slide(blank)
-    t9, b9, n9 = _slide_copy(
-        8,
-        f"Top Funds Outpace Benchmarks with {facts['te_min']:.1f}%-{facts['te_max']:.1f}% Tracking Error",
-        [
-            f"{facts['fvb_overall_beat']} of {facts['fvb_overall_n']} mapped funds ({facts['fvb_overall_beat_pct']:.1f}%) beat their own benchmark's 3-yr CAGR.",
-            f"Annualized tracking error vs. NIFTY50 and NIFTY100 spans {facts['te_min']:.2f}% to {facts['te_max']:.2f}%.",
-        ],
-        f"Top-5 funds show wide divergence from NIFTY50 and NIFTY100, with annualized tracking error ranging from {facts['te_min']:.2f}% to {facts['te_max']:.2f}%.",
-    )
-    _add_slide_header(s9, t9, sw)
-    _add_picture_fit(s9, facts["charts"]["benchmark_comparison"], 0.55, 1.25, 12.2, 4.7)
-    _add_bullets(s9, b9, 0.65, 6.05, 12.0, 1.2, font_size=15, max_bullets=2)
-    _set_notes(s9, n9)
-
-    # 10. Risk: VaR/CVaR + rolling Sharpe
+    # 8. Performance metrics: risk and benchmarks
     s10 = prs.slides.add_slide(blank)
-    t10, b10, n10 = _slide_copy(
-        9,
-        "Small-Cap Schemes Dominate Tail Risk While Sharpe Ratios Fluctuate",
-        [f"Highest 95% VaR: {_short_scheme(facts['worst_var_fund']['scheme_name'], 28)} ({facts['worst_var_fund']['var_95_pct']:.2f}%)."],
-        f"The 5 riskiest schemes by 95% daily VaR are all small-cap funds, led by {facts['worst_var_fund']['scheme_name']} at {facts['worst_var_fund']['var_95_pct']:.2f}%.",
-    )
-    _add_slide_header(s10, t10, sw)
+    _add_slide_header(s10, "Performance: Tail Risk and Benchmark Comparison", sw)
     top5_var = facts["top10_var"].head(5)
     v_rows = [
-        [f"{int(r['var_rank'])}", _short_scheme(r["scheme_name"], 26), f"{r['var_95_pct']:.2f}", f"{r['cvar_95_pct']:.2f}", f"{r['worst_day_pct']:.2f}"]
+        [f"{int(r['var_rank'])}", _short_scheme(r["scheme_name"], 40), f"{r['var_95_pct']:.2f}", f"{r['cvar_95_pct']:.2f}", f"{r['worst_day_pct']:.2f}"]
         for _, r in top5_var.iterrows()
     ]
     v_bottom_y = _add_ppt_table(
@@ -2117,150 +2147,93 @@ def build_pptx(facts: dict, out_path: Path) -> None:
         v_rows,
         0.55,
         1.4,
-        6.2,
+        5.9,
         col_fractions=[0.08, 0.44, 0.16, 0.16, 0.16],
         row_height=0.52,
         right_cols={0, 2, 3, 4},
         font_pt=12,
     )
-    _add_picture_fit(s10, facts["charts"]["rolling_sharpe"], 6.95, 1.35, 5.85, 5.4)
-    _add_bullets(s10, b10, 0.55, v_bottom_y + 0.25, 6.2, 7.2 - (v_bottom_y + 0.25), font_size=15, max_bullets=2)
-    _set_notes(s10, n10)
+    _add_picture_fit(s10, facts["charts"]["benchmark_comparison"], 6.6, 1.3, 6.4, 3.75)
+    _add_bullets(
+        s10,
+        [
+            f"Highest 95% daily VaR: {_short_scheme(facts['worst_var_fund']['scheme_name'], 40)} ({facts['worst_var_fund']['var_95_pct']:.2f}%).",
+            f"{facts['fvb_overall_beat']} of {facts['fvb_overall_n']} mapped funds ({facts['fvb_overall_beat_pct']:.2f}%) beat their own benchmark's 3-yr CAGR in the supplied dataset.",
+            f"Top-5 tracking error vs. NIFTY50 and NIFTY100: {facts['te_min']:.2f}% to {facts['te_max']:.2f}%.",
+            f"Sector HHI across {facts['hhi_n_funds']} schemes ranges from {facts['least_conc']['hhi_sector']:,.0f} to {facts['most_conc']['hhi_sector']:,.0f}.",
+        ],
+        0.65, 5.25, 12.0, 2.0, font_size=16, max_chars=200,
+    )
+    _set_notes(s10, "VaR and CVaR are historical daily figures. Benchmark results describe the supplied dataset, where fund NAVs have near-zero beta to the indices.")
 
-    # 11. Portfolio concentration
+    # 9-10. Dashboard screenshots, two pages per slide
+    for first in (0, 2):
+        pages = DASHBOARD_PAGES[first:first + 2]
+        sd_ = prs.slides.add_slide(blank)
+        _add_slide_header(sd_, f"Power BI Dashboard: {pages[0][1]} and {pages[1][1]}", sw)
+        for x, (fname, page, caption) in zip((0.35, 6.76), pages):
+            _add_picture_fit(sd_, require_file(DASHBOARD_DIR / fname), x, 1.45, 6.22, 3.9)
+            _add_bullets(sd_, [f"{page}: {caption}"], x + 0.1, 5.55, 6.0, 1.4, font_size=14, max_chars=200)
+        _set_notes(sd_, "Screenshots exported from dashboard/bluestock_mf_dashboard.pbix.")
+
+    # 11. Key findings (with recommender, limitations and next steps)
     s11 = prs.slides.add_slide(blank)
-    mc = facts["most_conc"]
-    lc = facts["least_conc"]
-    t11, b11, n11 = _slide_copy(
-        10,
-        "Portfolio Concentration Varies Sharply Across Top Equity Schemes",
-        [
-            f"Most concentrated: {_short_scheme(mc['scheme_name'], 30)} (HHI {mc['hhi_sector']:,.0f}, {mc['top_sector']} {mc['top_sector_weight']:.1f}%).",
-            f"Least concentrated: {_short_scheme(lc['scheme_name'], 30)} (HHI {lc['hhi_sector']:,.0f}, {lc['top_sector']} {lc['top_sector_weight']:.1f}%).",
-            "Band counts: " + ", ".join(f"{k} ({v})" for k, v in facts["hhi_bands"].items()) + ".",
-        ],
-        f"Across {facts['hhi_n_funds']} schemes, sector HHI ranges from {lc['hhi_sector']:,.1f} to {mc['hhi_sector']:,.1f}.",
+    _add_slide_header(s11, "Key Findings, Limitations and Next Steps", sw)
+    picks = "; ".join(
+        f"{level}: {_short_scheme(facts['rec_tables'][level].iloc[0]['scheme_name'], 60)}"
+        for level in ["Low", "Moderate", "High"]
     )
-    _add_slide_header(s11, t11, sw)
-    _add_picture_fit(s11, facts["charts"]["12_sector_allocation_donut"], 0.55, 1.3, 6.5, 5.5)
-    _add_bullets(s11, b11, 7.25, 2.0, 5.5, 4.5, font_size=16, max_bullets=4)
-    _set_notes(s11, n11)
+    _add_bullets(
+        s11,
+        [
+            f"SBI MF holds {facts['sbi_share_pct']:.1f}% of AUM across the {facts['aum_n_houses']} tracked fund houses.",
+            f"Monthly SIP inflows peaked at {facts['sip_peak_crore']:,.0f} crore INR; folios grew {facts['folio_multiple']:.2f}x.",
+            f"{_short_scheme(facts['top_fund']['scheme_name'], 40)} tops the composite scorecard ({facts['top_fund']['score']:.2f}/100).",
+            "Small-cap schemes dominate the tail-risk ranking.",
+            f"Recommender, top Sharpe pick by risk appetite. {picks}.",
+        ],
+        0.55, 1.4, 6.0, 4.9, font_size=16, max_chars=300,
+    )
+    _add_bullets(
+        s11,
+        [
+            f"Limits: {facts['nav_years']:.2f} years of NAVs; median |beta| {facts['median_abs_beta']:.2f}, so alpha and beta carry little meaning.",
+            f"SIP dates are not monthly, so the {facts['at_risk_default_pct']:.1f}% at-risk flag is not a churn measure.",
+            "Next: validate against live AMFI NAVs and collect SIP mandate dates.",
+            "Next: publish the Power BI dashboard with scheduled refresh; host the Streamlit app.",
+        ],
+        6.85, 1.4, 5.9, 4.9, font_size=16, max_chars=300,
+    )
+    _add_bullets(
+        s11,
+        ["NAVs are simulated from real anchors and investor transactions are synthetic. " + NOT_ADVICE],
+        0.55, 6.45, 12.2, 0.8, font_size=14, max_bullets=1, max_chars=300,
+    )
+    _set_notes(s11, AUTHENTICITY_PLAIN + " " + NOT_ADVICE)
 
-    # 12. Investor cohorts and SIP continuity (two side-by-side tables + caveat below)
+    # 12. Thank you
     s12 = prs.slides.add_slide(blank)
-    t12, b12, n12 = _slide_copy(
-        11,
-        f"{facts['at_risk_default_pct']:.1f}% Flagged At-Risk Under 35-Day SIP Gap Rule (With Caveat)",
-        [
-            f"Caveat: Irregular transaction spacing (median SIP gap {facts['sip_median_gap']:.1f} days, not strictly monthly) drives the high 35-day flag rate.",
-            "Flagged share drops sharply as the gap threshold relaxes from 35 days to 90 days.",
-        ],
-        f"Of {facts['n_sip_investors']:,} SIP investors, {facts['at_risk_default']:,} ({facts['at_risk_default_pct']:.1f}%) exceed 35 days average gap, driven by irregular transaction spacing.",
-    )
-    _add_slide_header(s12, t12, sw)
-    coh_left_rows = [
-        [str(r["cohort"]), f"{int(r['n_investors']):,}", f"{r['avg_sip_inr']:,.0f}", f"{r['total_invested_cr']:,.1f}"]
-        for _, r in pd.concat([facts["cohorts_year"], facts["cohorts_half"]], ignore_index=True).iterrows()
-    ]
-    sens_right_rows = [
-        [f"> {r['threshold_days']}d", f"{r['at_risk_count']:,}", f"{r['at_risk_pct']:.1f}%"]
-        for r in facts["sip_sensitivity"]
-    ]
-    y_left = _add_ppt_table(
-        s12,
-        ["Cohort", "Investors", "Avg SIP", "Invested (Cr)"],
-        coh_left_rows,
-        0.55,
-        1.35,
-        6.15,
-        col_fractions=[0.22, 0.24, 0.26, 0.28],
-        row_height=0.48,
-        right_cols={1, 2, 3},
-        font_pt=12,
-    )
-    y_right = _add_ppt_table(
-        s12,
-        ["Threshold", "Flagged", "% Eligible"],
-        sens_right_rows,
-        6.95,
-        1.35,
-        5.83,
-        col_fractions=[0.34, 0.33, 0.33],
-        row_height=0.48,
-        right_cols={1, 2},
-        font_pt=12,
-    )
-    bottom_s12 = max(y_left, y_right)
-    _add_bullets(s12, b12, 0.65, bottom_s12 + 0.22, 12.0, 7.2 - (bottom_s12 + 0.22), font_size=15, max_bullets=2)
-    _set_notes(s12, n12)
-
-    # 13. Recommender
-    s13 = prs.slides.add_slide(blank)
-    t13, _, n13 = _slide_copy(
-        12,
-        "Risk-Mapped Recommender Selects Top Sharpe Funds Across 3 Tiers",
-        [],
-        "scripts/recommender.py maps Low, Moderate, and High risk appetites onto 5 dataset risk grades and ranks funds by Sharpe ratio (Rf=0).",
-    )
-    _add_slide_header(s13, t13, sw)
-    rec_rows = []
-    for level in ["Low", "Moderate", "High"]:
-        for _, r in facts["rec_tables"][level].iterrows():
-            rec_rows.append([
-                level,
-                f"#{int(r['pick'])}",
-                _short_scheme(r["scheme_name"], 34),
-                str(r["risk_grade"]),
-                f"{r['sharpe']:.2f}",
-                f"{r['cagr_3yr_pct']:.2f}%",
-            ])
-    _add_ppt_table(
-        s13,
-        ["Appetite", "#", "Scheme", "Risk Grade", "Sharpe", "3Y CAGR"],
-        rec_rows,
-        0.55,
-        1.35,
-        12.2,
-        col_fractions=[0.13, 0.07, 0.38, 0.18, 0.11, 0.13],
-        row_height=0.48,
-        right_cols={1, 4, 5},
-        font_pt=12,
-    )
-    _set_notes(s13, n13)
-
-    # 14. Caveats
-    s14 = prs.slides.add_slide(blank)
-    t14, b14, n14 = _slide_copy(
-        13,
-        "Key Analytical Caveats Must Guide Production Deployment",
-        [
-            f"5-yr CAGR not computable: NAV history spans only {facts['nav_years']:.2f} years.",
-            f"NAV series behave unlike the benchmark indices (median |beta| {facts['median_abs_beta']:.3f}); alpha reflects average return.",
-            f"Short windows: {facts['aum_n_dates']} AUM snapshots, {facts['cat_n_months']} flow months, irregular transaction spacing.",
-            "Scheme codes in 01_fund_master.csv differ from live AMFI codes; constant 6.5% risk-free rate assumed.",
-        ],
-        f"Because median |beta| is {facts['median_abs_beta']:.4f} and NIFTY50 3-yr CAGR is {facts['n50_3yr_cagr_pct']:.2f}% vs. {facts['top5_cagr_mean']:.2f}% for top-5 funds, alpha is not market-neutral.",
-    )
-    _add_slide_header(s14, t14, sw)
-    _add_bullets(s14, b14, 0.7, 1.6, 11.8, 5.2, font_size=18, max_bullets=4)
-    _set_notes(s14, n14)
-
-    # 15. Conclusions and next steps
-    s15 = prs.slides.add_slide(blank)
-    t15, b15, n15 = _slide_copy(
-        14,
-        "Conclusions and Recommended Next Steps",
-        [
-            f"Retail momentum is strong: {facts['folio_multiple']:.2f}x folio growth and {facts['sip_peak_crore']:,.0f} Cr peak SIPs.",
-            "Composite scoring balances return, Sharpe, alpha, cost, and drawdown.",
-            "Next: Connect live AMFI NAV feeds to validate beta and 5-yr CAGR.",
-            "Next: Ingest scheduled SIP mandate logs for churn modeling.",
-        ],
-        "In summary, the analytics stack is ready for live AMFI NAV feeds, scheduled SIP mandate data, and a production dashboard.",
-    )
-    _add_slide_header(s15, t15, sw)
-    _add_bullets(s15, b15, 0.7, 1.6, 11.8, 5.2, font_size=18, max_bullets=5)
-    _set_notes(s15, n15)
+    bg12 = s12.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), sw, Inches(7.5))
+    bg12.fill.solid()
+    bg12.fill.fore_color.rgb = NAVY_PPT
+    bg12.line.fill.background()
+    tf12 = s12.shapes.add_textbox(Inches(1.2), Inches(2.3), Inches(10.9), Inches(3.0)).text_frame
+    tf12.word_wrap = True
+    for idx, (text, size, color) in enumerate([
+        ("Thank You", 48, WHITE_PPT),
+        ("Questions?", 24, TEAL_PPT),
+        (", ".join(facts["team"]), 18, LIGHT_BG_PPT),
+    ]):
+        para = tf12.paragraphs[0] if idx == 0 else tf12.add_paragraph()
+        para.text = text
+        para.alignment = PP_ALIGN.CENTER
+        para.font.name = "Calibri"
+        para.font.size = Pt(size)
+        para.font.bold = idx == 0
+        para.font.color.rgb = color
+        para.space_after = Pt(16)
+    _set_notes(s12, "Thank you. Questions are welcome.")
+    assert len(prs.slides) == 12, f"Expected 12 slides, built {len(prs.slides)}"
 
     _validate_slide_bounds(prs)
     prs.save(str(out_path))

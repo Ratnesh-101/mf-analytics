@@ -1,3 +1,5 @@
+"""Compute per-scheme return and risk metrics and the composite scorecard."""
+
 import argparse
 from pathlib import Path
 import numpy as np
@@ -11,6 +13,7 @@ TRADING_DAYS_PER_YEAR = 252
 
 
 def compute_cagr(nav_series: pd.Series, years: int) -> float:
+    """Return the trailing CAGR (%) over `years` trading years, or NaN if history is too short."""
     n_days = TRADING_DAYS_PER_YEAR * years
     if len(nav_series) - 1 < n_days:
         return np.nan
@@ -20,6 +23,7 @@ def compute_cagr(nav_series: pd.Series, years: int) -> float:
 
 
 def compute_all_metrics(processed_dir: Path = PROCESSED_DIR) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Return the metrics, scorecard, alpha/beta and VaR/CVaR tables from the processed CSVs."""
     fund_master = pd.read_csv(processed_dir / "01_fund_master.csv")
     nav_df = pd.read_csv(processed_dir / "02_nav_history.csv")
     bench_df = pd.read_csv(processed_dir / "10_benchmark_indices.csv")
@@ -117,7 +121,7 @@ def compute_all_metrics(processed_dir: Path = PROCESSED_DIR) -> tuple[pd.DataFra
         + 0.10 * metrics_df["rank_drawdown"]
     )
 
-    scorecard_df = metrics_df.sort_values("score", ascending=False).reset_index(drop=True)
+    scorecard_df = metrics_df.sort_values(["score", "amfi_code"], ascending=[False, True]).reset_index(drop=True)
     scorecard_df.insert(0, "rank", range(1, len(scorecard_df) + 1))
     scorecard_cols = [
         "rank",
@@ -179,6 +183,7 @@ def compute_all_metrics(processed_dir: Path = PROCESSED_DIR) -> tuple[pd.DataFra
 
 
 def main(out_dir: Path | None = None) -> None:
+    """Write the metric CSVs to `out_dir` and print the top five funds."""
     target_dir = Path(out_dir) if out_dir is not None else PROCESSED_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
 

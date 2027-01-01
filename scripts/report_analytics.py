@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 
 import numpy as np
 import pandas as pd
@@ -17,8 +16,6 @@ DEFAULT_BENCHMARK_MAP = {
     "NIFTY 50 TRI": "NIFTY50",
 }
 
-_AUDIT_COLUMNS = ["location", "matched_word", "line_no", "snippet"]
-_SNIPPET_LIMIT = 140
 
 
 def compute_cohorts(tx: pd.DataFrame, fund_names: pd.Series) -> dict[str, pd.DataFrame]:
@@ -108,10 +105,9 @@ def index_stats(bench: pd.DataFrame) -> pd.DataFrame:
     b["dd"] = b["close_value"] / g["close_value"].cummax() - 1.0
     mdd = b.groupby("index_name", sort=True)["dd"].min() * 100.0
 
-    # 3-year window: last 757 observations per index (all rows if group is smaller)
-    w = b.groupby("index_name").tail(757)
+    # 3-year window: calendar dates from (last date - 3 years), same as benchmark_comparison.png
+    w = b[b["date"] >= g["date"].transform("max") - pd.DateOffset(years=3)]
     g3 = w.groupby("index_name", sort=True)
-    n3_days = g3["close_value"].size() - 1
     first3 = g3["close_value"].first()
     last3 = g3["close_value"].last()
 
@@ -121,7 +117,7 @@ def index_stats(bench: pd.DataFrame) -> pd.DataFrame:
             "total_return_full_pct": (last_close / first_close - 1.0) * 100.0,
             "total_return_3yr_pct": (last3 / first3 - 1.0) * 100.0,
             "cagr_full_pct": ((last_close / first_close) ** (252.0 / n_days) - 1.0) * 100.0,
-            "cagr_3yr_pct": ((last3 / first3) ** (252.0 / n3_days) - 1.0) * 100.0,
+            "cagr_3yr_pct": ((last3 / first3) ** (1.0 / 3.0) - 1.0) * 100.0,
             "ann_volatility_pct": vol,
             "max_drawdown_pct": mdd,
         }
@@ -354,32 +350,3 @@ def reported_vs_computed(scorecard: pd.DataFrame, perf: pd.DataFrame) -> dict:
         "mean_rating_top10": round(float(top10["morningstar_rating"].mean()), 2),
         "mean_rating_bottom10": round(float(bottom10["morningstar_rating"].mean()), 2),
     }
-
-
-def _make_snippet(line: str) -> str:
-    trimmed = line.strip()
-    if len(trimmed) > _SNIPPET_LIMIT:
-        return trimmed[:_SNIPPET_LIMIT] + "..."
-    return trimmed
-
-
-def audit_banned_words(
-    texts: dict[str, str], banned: tuple[str, ...] = ("synthetic",)
-) -> pd.DataFrame:
-    """Scan named text blocks for banned words and return matches with line numbers."""
-    patterns = [re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE) for term in banned]
-    records: list[dict] = []
-    for location, content in texts.items():
-        lines = content.splitlines() or [""]
-        for line_no, line in enumerate(lines, start=1):
-            for pattern in patterns:
-                for match in pattern.finditer(line):
-                    records.append(
-                        {
-                            "location": location,
-                            "matched_word": match.group(0),
-                            "line_no": line_no,
-                            "snippet": _make_snippet(line),
-                        }
-                    )
-    return pd.DataFrame(records, columns=_AUDIT_COLUMNS)

@@ -22,6 +22,10 @@
     "n_tables": 11
   },
   "05_trends": {
+    "tracked_fund_houses": 10,
+    "tracked_schemes": 1522,
+    "brief_industry_aum_lakh_crore_inr": 81,
+    "brief_industry_schemes": 1908,
     "sbi_aum_lakh_crore_inr": 12.5,
     "total_aum_lakh_crore_inr": 62.74,
     "sbi_share_pct": 19.92,
@@ -34,7 +38,7 @@
     "top_cat_crore_inr": 451275.0,
     "bottom_cat": "ELSS",
     "bottom_cat_crore_inr": 6080.0,
-    "top10_stocks_share_pct": 42.38
+    "equity_share_of_positive_inflows_pct": 40.35
   },
   "07_investors": {
     "tx_count": 32778,
@@ -55,8 +59,8 @@
     "te_min_pct": 18.8,
     "te_max_pct": 23.98,
     "mapped_funds": 37,
-    "beating_funds": 17,
-    "beating_pct": 45.95
+    "beating_funds": 18,
+    "beating_pct": 48.65
   },
   "10_risk": {
     "worst_var_fund": "SBI Small Cap Fund - Direct Plan - Growth",
@@ -69,7 +73,8 @@
     "most_conc_fund": "Axis Bluechip Fund - Regular - Growth",
     "most_conc_hhi": 2967.69,
     "least_conc_fund": "UTI Mid Cap Fund - Regular - Growth",
-    "least_conc_hhi": 1240.2
+    "least_conc_hhi": 1240.2,
+    "top10_stocks_share_pct": 42.38
   },
   "12_cohorts": {
     "n_sip_investors": 1362,
@@ -78,7 +83,7 @@
     "cohort_2024_investors": 4803
   },
   "13_recommender": {
-    "rf_rate_pct": 6.5,
+    "rf_rate_pct": 0,
     "low_top": "ICICI Pru Liquid Fund - Regular - Growth",
     "mod_top": "Mirae Asset Large Cap Fund - Regular - Growth",
     "high_top": "Mirae Asset Tax Saver Fund - Regular - Growth"

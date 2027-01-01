@@ -5,6 +5,22 @@
       "fact": "4.40 years (2022-01-03 to 2026-05-29), so 5-year CAGR cannot be computed from NAVs."
     },
     {
+      "topic": "Data authenticity (project brief)",
+      "fact": "In the supplied data, NAVs are simulated forward from real anchor values and investor transactions are synthetically generated."
+    },
+    {
+      "topic": "AUM coverage",
+      "fact": "AUM covers 10 tracked fund houses only; the project brief puts the industry at 81 lakh crore INR across 1,908 schemes (December 2025)."
+    },
+    {
+      "topic": "Scheme performance file",
+      "fact": "07_scheme_performance.csv is a single snapshot of 40 schemes without stated calculation windows; rank agreement with computed metrics is weak (Spearman 0.18 for 3-year CAGR, -0.22 for Sharpe)."
+    },
+    {
+      "topic": "Use of rankings",
+      "fact": "Fund rankings and recommendations demonstrate the method; they are not investment advice."
+    },
+    {
       "topic": "AUM snapshot count",
       "fact": "9 snapshot dates (2022-03-31 to 2025-12-31)."
     },
@@ -22,7 +38,7 @@
     },
     {
       "topic": "NIFTY50 3-yr total change vs top-5 CAGR",
-      "fact": "NIFTY50 3-yr total return is -25.00% (-9.14% CAGR) vs 31.31% mean 3-yr CAGR for top-5 funds."
+      "fact": "In the supplied dataset, NIFTY50 3-yr total return is -25.00% (-9.14% CAGR) vs 31.31% mean 3-yr CAGR for top-5 funds."
     },
     {
       "topic": "SIP median gap",
@@ -34,7 +50,7 @@
     },
     {
       "topic": "Constant risk-free rate",
-      "fact": "Sharpe, Sortino, and alpha assume a constant 6.5% annual risk-free rate."
+      "fact": "Scorecard Sharpe, Sortino, and alpha assume a constant 6.5% annual risk-free rate; the recommender and rolling Sharpe chart use Rf = 0."
     },
     {
       "topic": "Unmapped benchmark funds",

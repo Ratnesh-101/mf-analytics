@@ -76,6 +76,7 @@
 | `date_key` | INTEGER (PK, FK) | Calendar date key referencing `dim_date` | `02_nav_history.csv` -> `date` |
 | `nav` | REAL | Net Asset Value per unit (INR) | `02_nav_history.csv` -> `nav` |
 | `is_filled` | INTEGER | `1` if forward-filled for weekend/holiday, `0` if original | Derived during cleaning |
+| `daily_return_pct` | REAL | `(nav_t / nav_prev - 1) * 100` between trading days; null on forward-filled days and the first NAV of each fund | Derived during load |
 
 ### `fact_transactions`
 

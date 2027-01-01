@@ -196,6 +196,8 @@ def summarize_cohorts(df: pd.DataFrame, cohort_col: str) -> pd.DataFrame:
 annual_cohorts = summarize_cohorts(txns_cohort, "first_txn_year")
 half_cohorts = summarize_cohorts(txns_cohort, "first_txn_half")
 
+annual_cohorts.to_csv(DATA_DIR / "cohort_analysis.csv", index=False)
+
 print("Annual Cohorts:")
 print(annual_cohorts.to_string(index=False))
 print("\nHalf-Year Cohorts:")
@@ -427,7 +429,7 @@ display(Markdown(insights_md))
 # %% [markdown]
 # ## Caveats
 #
-# The underlying fund NAV series behave unlike real-world markets (synthetic-looking dynamics
+# The underlying fund NAV series behave unlike real-world markets (NAVs are simulated forward from real anchors
 # with near-zero beta to benchmark indices). Consequently, all VaR, CVaR, rolling Sharpe, and
 # risk-return statistics reported here describe this dataset only and should not be generalized
 # to live market behavior.

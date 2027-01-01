@@ -49,6 +49,7 @@ CREATE TABLE fact_nav (
     date_key INTEGER NOT NULL,
     nav REAL NOT NULL,
     is_filled INTEGER NOT NULL,
+    daily_return_pct REAL,
     PRIMARY KEY (amfi_code, date_key),
     FOREIGN KEY (amfi_code) REFERENCES dim_fund(amfi_code),
     FOREIGN KEY (date_key) REFERENCES dim_date(date_key)

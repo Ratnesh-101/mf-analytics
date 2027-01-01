@@ -63,64 +63,69 @@
   ],
   "external_inputs": [
     {
+      "item": "Industry totals, December 2025 (project brief)",
+      "value": "81 lakh crore INR AUM across 1,908 schemes",
+      "why": "Context only. The AUM file covers 10 tracked fund houses (1,522 schemes)."
+    },
+    {
       "item": "Live mfapi.in NAV pull (data/raw/live_nav_all.csv)",
       "value": {
         "n_funds": 6,
-        "total_rows": 20623,
+        "total_rows": 20635,
         "funds": [
           {
             "scheme_code": 118632,
             "scheme_name": "Nippon India Large Cap Fund - Direct Plan - Growth Option",
             "fund_house": "Nippon India Mutual Fund",
-            "rows": 3434,
+            "rows": 3436,
             "min_date": "2013-01-02",
-            "max_date": "2026-12-16",
-            "latest_nav": 107.7
+            "max_date": "2026-12-18",
+            "latest_nav": 108.05
           },
           {
             "scheme_code": 119018,
             "scheme_name": "HDFC Large Cap Fund - Direct Plan - Growth Option",
             "fund_house": "HDFC Mutual Fund",
-            "rows": 3435,
+            "rows": 3437,
             "min_date": "2013-01-01",
-            "max_date": "2026-12-16",
-            "latest_nav": 1294.15
+            "max_date": "2026-12-18",
+            "latest_nav": 1298.82
           },
           {
             "scheme_code": 119598,
             "scheme_name": "SBI Large Cap Fund - Direct Plan - Growth",
             "fund_house": "SBI Mutual Fund",
-            "rows": 3444,
+            "rows": 3446,
             "min_date": "2013-01-02",
-            "max_date": "2026-12-16",
-            "latest_nav": 110.06
+            "max_date": "2026-12-18",
+            "latest_nav": 110.0
           },
           {
             "scheme_code": 120152,
             "scheme_name": "Kotak Large Cap Fund - Direct Plan - Growth",
             "fund_house": "Kotak Mahindra Mutual Fund",
-            "rows": 3433,
+            "rows": 3435,
             "min_date": "2013-01-02",
-            "max_date": "2026-12-16",
-            "latest_nav": 693.99
+            "max_date": "2026-12-18",
+            "latest_nav": 696.22
           },
           {
             "scheme_code": 120465,
             "scheme_name": "Axis Large Cap Fund - Direct Plan - Growth Option",
             "fund_house": "Axis Mutual Fund",
-            "rows": 3443,
+            "rows": 3445,
             "min_date": "2013-01-02",
-            "max_date": "2026-12-16",
-            "latest_nav": 75.74
+            "max_date": "2026-12-18",
+            "latest_nav": 75.85
           },
           {
             "scheme_code": 120586,
             "scheme_name": "ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund) - Direct Plan - Growth",
             "fund_house": "ICICI Prudential Mutual Fund",
-            "rows": 3434,
+            "rows": 3436,
             "min_date": "2013-01-02",
-            "max_date": "2026-12-16",
-            "latest_nav": 126.21
+            "max_date": "2026-12-18",
+            "latest_nav": 126.27
           }
         ],
         "scheme_renames_note": "Old scheme names in 01_fund_master.csv map to current API scheme names in live_nav_all.csv"
@@ -130,7 +135,7 @@
     {
       "item": "Risk-free rate (Rf)",
       "value": "6.5% per annum",
-      "why": "Set by project brief for Sharpe, Sortino, and Jensen alpha calculations."
+      "why": "Set by project brief for scorecard Sharpe, Sortino, and Jensen alpha. The fund recommender and the rolling Sharpe chart use Rf = 0."
     },
     {
       "item": "Trading days per year",
@@ -211,6 +216,10 @@
       "rows": 8050
     }
   ],
+  "nav_rows_split": {
+    "raw": 46000,
+    "forward_filled": 18320
+  },
   "schema_tables": [
     "dim_fund",
     "dim_date",

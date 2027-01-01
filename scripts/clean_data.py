@@ -1,3 +1,5 @@
+"""Clean the raw CSVs into data/processed and write reports/cleaning_log.md."""
+
 from pathlib import Path
 import pandas as pd
 
@@ -21,6 +23,7 @@ RAW_FILES = [
 
 
 def strip_text_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy with surrounding whitespace removed from text values."""
     df = df.copy()
     text_cols = df.select_dtypes(include=["object", "string"]).columns
     for col in text_cols:
@@ -29,6 +32,7 @@ def strip_text_columns(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def format_null_summary(df: pd.DataFrame) -> str:
+    """Describe per-column null counts, or 'none'."""
     nulls = df.isna().sum()
     non_zero = nulls[nulls > 0]
     if non_zero.empty:
@@ -37,6 +41,7 @@ def format_null_summary(df: pd.DataFrame) -> str:
 
 
 def parse_date_col(series: pd.Series, dayfirst_fallback: bool = False) -> tuple[pd.Series, int]:
+    """Parse ISO dates (optionally retrying day-first); return the dates and the invalid count."""
     parsed = pd.to_datetime(series, format="%Y-%m-%d", errors="coerce")
     if dayfirst_fallback:
         mask = parsed.isna() & series.notna()
@@ -47,6 +52,7 @@ def parse_date_col(series: pd.Series, dayfirst_fallback: bool = False) -> tuple[
 
 
 def parse_month_col(series: pd.Series) -> tuple[pd.Series, int]:
+    """Parse month values to month-start timestamps; return them and the invalid count."""
     s = series.astype(str).str.strip()
     parsed = pd.to_datetime(s, format="%Y-%m", errors="coerce")
     mask = parsed.isna() & series.notna()
@@ -58,6 +64,7 @@ def parse_month_col(series: pd.Series) -> tuple[pd.Series, int]:
 
 
 def clean_generic(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
+    """Strip text and drop exact duplicate rows, logging both the count and initial nulls."""
     df = strip_text_columns(df)
     before = len(df)
     df = df.drop_duplicates().reset_index(drop=True)
@@ -68,6 +75,7 @@ def clean_generic(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
 
 
 def clean_01_fund_master(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
+    """Validate launch dates, expense ratios and AMFI codes; keep one row per code."""
     df["launch_date"], invalid_dates = parse_date_col(df["launch_date"])
     if invalid_dates:
         logs.append(f"- Invalid launch_date values coerced to NaT: {invalid_dates}")
@@ -93,6 +101,7 @@ def clean_01_fund_master(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
 
 
 def clean_02_nav_history(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
+    """Validate NAV rows and forward-fill each scheme onto a calendar-day grid with an is_filled flag."""
     original_rows = len(df)
     df["date"], invalid_dates = parse_date_col(df["date"])
     if invalid_dates or df["date"].isna().any():
@@ -148,6 +157,7 @@ def clean_02_nav_history(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
 
 
 def clean_07_scheme_performance(df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
+    """Coerce numeric columns and record out-of-range values as anomaly flags without dropping rows."""
     numeric_cols = [
         "amfi_code",
         "return_1yr_pct",
@@ -209,6 +219,7 @@ def clean_07_scheme_performance(df: pd.DataFrame, logs: list[str]) -> pd.DataFra
 def clean_08_investor_transactions(
     df: pd.DataFrame, valid_amfi_codes: set[int], logs: list[str]
 ) -> pd.DataFrame:
+    """Normalise transaction type and KYC values and drop invalid or orphan transactions."""
     tx_map = {
         "sip": "SIP",
         "systematic investment plan": "SIP",
@@ -273,6 +284,7 @@ def clean_08_investor_transactions(
 
 
 def clean_other_file(filename: str, df: pd.DataFrame, logs: list[str]) -> pd.DataFrame:
+    """Apply date, month, positive-value and weight checks to the remaining files."""
     if "date" in df.columns:
         df["date"], invalid = parse_date_col(df["date"])
         if invalid:
@@ -327,6 +339,7 @@ def clean_other_file(filename: str, df: pd.DataFrame, logs: list[str]) -> pd.Dat
 
 
 def main() -> None:
+    """Clean every raw file, write the processed CSVs and the cleaning log."""
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 

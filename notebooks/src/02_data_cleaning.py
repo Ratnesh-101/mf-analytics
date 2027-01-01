@@ -105,7 +105,7 @@ ax.legend()
 plt.tight_layout()
 plt.show()
 
-flag_summary = perf_clean["anomaly_flags"].fillna("").replace("", "None").value_counts()
+flag_summary = perf_clean["anomaly_flags"].astype("object").fillna("").replace("", "None").value_counts()
 print("Anomaly flags summary:")
 print(flag_summary.to_string())
 

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT
@@ -243,14 +245,14 @@ def _rl_table(
         col_widths = _compute_col_widths(headers, rows, total_width)
     formatted = [
         [
-            Paragraph(pdf_safe(str(h)), styles["cell_hr"] if i in right_cols else styles["cell_h"])
+            Paragraph(escape(pdf_safe(str(h))), styles["cell_hr"] if i in right_cols else styles["cell_h"])
             for i, h in enumerate(headers)
         ]
     ]
     for row in rows:
         formatted.append(
             [
-                Paragraph(pdf_safe(str(val)), styles["cell_r"] if i in right_cols else styles["cell_l"])
+                Paragraph(escape(pdf_safe(str(val))), styles["cell_r"] if i in right_cols else styles["cell_l"])
                 for i, val in enumerate(row)
             ]
         )
@@ -345,6 +347,17 @@ def _clip_bullet(text: str, max_chars: int = 135) -> str:
     return clean if len(clean) <= max_chars else clean[: max_chars - 3].rstrip() + "..."
 
 
+def _set_native_bullet(paragraph) -> None:
+    """Turn a paragraph into a real PowerPoint bullet with a hanging indent."""
+    ppr = paragraph._p.get_or_add_pPr()
+    ppr.set("marL", "285750")
+    ppr.set("indent", "-285750")
+    font = ppr.makeelement(qn("a:buFont"), {"typeface": "Arial"})
+    char = ppr.makeelement(qn("a:buChar"), {"char": "\u2022"})
+    ppr.append(font)
+    ppr.append(char)
+
+
 def _add_bullets(
     slide,
     bullets: list[str],
@@ -365,7 +378,8 @@ def _add_bullets(
     tf.word_wrap = True
     for i, text in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.text = f"\u2022  {_clip_bullet(text, max_chars)}"
+        p.text = _clip_bullet(text, max_chars)
+        _set_native_bullet(p)
         p.font.name = "Calibri"
         p.font.size = Pt(font_size)
         p.font.color.rgb = TEXT_PPT

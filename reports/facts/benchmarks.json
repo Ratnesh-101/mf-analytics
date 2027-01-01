@@ -4,9 +4,9 @@
       "index_name": "BSE_SMALLCAP",
       "n_days": 1149,
       "total_return_full_pct": 195.12,
-      "total_return_3yr_pct": 154.03,
+      "total_return_3yr_pct": 195.56,
       "cagr_full_pct": 26.79,
-      "cagr_3yr_pct": 36.45,
+      "cagr_3yr_pct": 43.51,
       "ann_volatility_pct": 22.14,
       "max_drawdown_pct": -20.26
     },
@@ -14,9 +14,9 @@
       "index_name": "CRISIL_GILT",
       "n_days": 1149,
       "total_return_full_pct": 58.7,
-      "total_return_3yr_pct": 48.31,
+      "total_return_3yr_pct": 48.72,
       "cagr_full_pct": 10.66,
-      "cagr_3yr_pct": 14.04,
+      "cagr_3yr_pct": 14.14,
       "ann_volatility_pct": 4.13,
       "max_drawdown_pct": -3.02
     },
@@ -24,9 +24,9 @@
       "index_name": "CRISIL_LIQUID",
       "n_days": 1149,
       "total_return_full_pct": 33.51,
-      "total_return_3yr_pct": 21.14,
+      "total_return_3yr_pct": 22.17,
       "cagr_full_pct": 6.54,
-      "cagr_3yr_pct": 6.6,
+      "cagr_3yr_pct": 6.9,
       "ann_volatility_pct": 0.52,
       "max_drawdown_pct": -0.11
     },
@@ -34,9 +34,9 @@
       "index_name": "NIFTY100",
       "n_days": 1149,
       "total_return_full_pct": 10.79,
-      "total_return_3yr_pct": 24.26,
+      "total_return_3yr_pct": 28.53,
       "cagr_full_pct": 2.27,
-      "cagr_3yr_pct": 7.51,
+      "cagr_3yr_pct": 8.73,
       "ann_volatility_pct": 12.89,
       "max_drawdown_pct": -33.0
     },
@@ -44,9 +44,9 @@
       "index_name": "NIFTY50",
       "n_days": 1149,
       "total_return_full_pct": 5.86,
-      "total_return_3yr_pct": -23.66,
+      "total_return_3yr_pct": -25.0,
       "cagr_full_pct": 1.26,
-      "cagr_3yr_pct": -8.6,
+      "cagr_3yr_pct": -9.14,
       "ann_volatility_pct": 12.87,
       "max_drawdown_pct": -34.61
     },
@@ -54,9 +54,9 @@
       "index_name": "NIFTY500",
       "n_days": 1149,
       "total_return_full_pct": 153.96,
-      "total_return_3yr_pct": 103.49,
+      "total_return_3yr_pct": 100.15,
       "cagr_full_pct": 22.68,
-      "cagr_3yr_pct": 26.72,
+      "cagr_3yr_pct": 26.02,
       "ann_volatility_pct": 13.87,
       "max_drawdown_pct": -8.96
     },
@@ -64,9 +64,9 @@
       "index_name": "NIFTY_MIDCAP150",
       "n_days": 1149,
       "total_return_full_pct": 237.01,
-      "total_return_3yr_pct": 91.96,
+      "total_return_3yr_pct": 100.36,
       "cagr_full_pct": 30.53,
-      "cagr_3yr_pct": 24.28,
+      "cagr_3yr_pct": 26.07,
       "ann_volatility_pct": 17.83,
       "max_drawdown_pct": -16.85
     }
@@ -105,8 +105,8 @@
     {
       "index_name": "NIFTY500",
       "n_funds": 4,
-      "n_beating": 0,
-      "beat_share_pct": 0.0
+      "n_beating": 1,
+      "beat_share_pct": 25.0
     },
     {
       "index_name": "NIFTY_MIDCAP150",
@@ -116,8 +116,8 @@
     }
   ],
   "overall_mapped_funds_count": 37,
-  "overall_beating_count": 17,
-  "overall_beating_pct": 45.95,
+  "overall_beating_count": 18,
+  "overall_beating_pct": 48.65,
   "unmapped_funds": [
     {
       "scheme_name": "HDFC Short Term Debt Fund - Regular - Growth",
@@ -132,35 +132,35 @@
       "benchmark": "NIFTY Large Midcap 250 TRI"
     }
   ],
-  "tracking_error_top5": [
+  "tracking_error_largest5": [
     {
-      "fund": "Mirae Asset Large Cap Fund - Regular - Growth",
-      "benchmark": "NIFTY50",
-      "tracking_error_pct": 19.19
-    },
-    {
-      "fund": "Mirae Asset Large Cap Fund - Regular - Growth",
+      "fund": "Axis Midcap Fund - Regular - Growth",
       "benchmark": "NIFTY100",
-      "tracking_error_pct": 18.8
+      "tracking_error_pct": 23.98
     },
     {
-      "fund": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "fund": "Axis Midcap Fund - Regular - Growth",
       "benchmark": "NIFTY50",
-      "tracking_error_pct": 22.82
+      "tracking_error_pct": 23.88
     },
     {
-      "fund": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "fund": "ICICI Pru Midcap Fund - Regular - Growth",
       "benchmark": "NIFTY100",
-      "tracking_error_pct": 22.5
+      "tracking_error_pct": 23.27
     },
     {
       "fund": "ICICI Pru Midcap Fund - Regular - Growth",
       "benchmark": "NIFTY50",
       "tracking_error_pct": 22.84
+    },
+    {
+      "fund": "HDFC Mid-Cap Opportunities Fund - Regular - Growth",
+      "benchmark": "NIFTY50",
+      "tracking_error_pct": 22.82
     }
   ],
   "nifty50_3yr_total_return_pct": -25.0,
-  "nifty100_3yr_total_return_pct": 24.26,
+  "nifty100_3yr_total_return_pct": 28.53,
   "top5_funds_avg_3yr_cagr_pct": 31.31,
   "median_abs_beta": 0.02,
   "median_r_squared": 0.0,

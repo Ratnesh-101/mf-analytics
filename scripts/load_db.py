@@ -1,6 +1,13 @@
+import sqlite3
+from contextlib import closing
 from pathlib import Path
+
 import pandas as pd
-from sqlalchemy import create_engine, event, text
+
+try:
+    from sqlalchemy import create_engine, event
+except ImportError:  # optional: pandas can write through the built-in sqlite3 module
+    create_engine = event = None
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
@@ -27,11 +34,61 @@ def build_dim_date(date_series_list: list[pd.Series]) -> pd.DataFrame:
             "month_name": date_range.strftime("%B"),
             "year_month": date_range.strftime("%Y-%m"),
             "day": date_range.day,
-            "day_of_week": date_range.dayofweek,
+            "day_of_week": date_range.day_of_week,
             "day_name": date_range.strftime("%A"),
-            "is_weekend": (date_range.dayofweek >= 5).astype(int),
+            "is_weekend": (date_range.day_of_week >= 5).astype(int),
         }
     )
+
+
+def daily_return_pct(df_nav: pd.DataFrame) -> pd.Series:
+    """Trading-day return in percent per fund; null on forward-filled days and first NAV."""
+    trading = df_nav[df_nav["is_filled"] == 0].sort_values(["amfi_code", "date"])
+    returns = trading.groupby("amfi_code")["nav"].pct_change() * 100.0
+    return returns.reindex(df_nav.index)
+
+
+def write_tables(conn: sqlite3.Connection, table_loads: list) -> None:
+    """Append every frame to its table, using SQLAlchemy when it is installed."""
+    if create_engine is None:
+        print("SQLAlchemy not installed; loading with the built-in sqlite3 driver.")
+        for table_name, df, _ in table_loads:
+            df.to_sql(table_name, conn, if_exists="append", index=False, chunksize=5000)
+        conn.commit()
+        return
+
+    engine = create_engine(f"sqlite:///{DB_PATH}")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, _connection_record):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+    try:
+        for table_name, df, _ in table_loads:
+            df.to_sql(table_name, engine, if_exists="append", index=False, chunksize=5000)
+    finally:
+        engine.dispose()
+
+
+def verify_load(conn: sqlite3.Connection, table_loads: list) -> None:
+    """Compare row counts and foreign keys; raise if the database does not match."""
+    print("Verification:")
+    mismatched = []
+    for table_name, df, raw_filename in table_loads:
+        db_count = conn.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
+        raw_count = len(pd.read_csv(RAW_DIR / raw_filename)) if raw_filename else "N/A"
+        status = "PASS" if db_count == len(df) else "FAIL"
+        if status == "FAIL":
+            mismatched.append(table_name)
+        note = " (larger than raw due to calendar forward-fill)" if table_name == "fact_nav" else ""
+        print(f"{table_name}: db={db_count}, cleaned={len(df)}, raw={raw_count} -> {status}{note}")
+
+    fk_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+    print(f"PRAGMA foreign_key_check violations: {len(fk_violations)}")
+    if mismatched:
+        raise RuntimeError(f"Row count mismatch in: {', '.join(mismatched)}")
+    if fk_violations:
+        raise RuntimeError(f"Foreign key violations, first rows: {fk_violations[:5]}")
 
 
 def main() -> None:
@@ -39,21 +96,9 @@ def main() -> None:
     if DB_PATH.exists():
         DB_PATH.unlink()
 
-    engine = create_engine(f"sqlite:///{DB_PATH}")
-
-    @event.listens_for(engine, "connect")
-    def enable_foreign_keys(dbapi_connection, _connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
-
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
-    raw_conn = engine.raw_connection()
-    try:
-        raw_conn.executescript(schema_sql)
-        raw_conn.commit()
-    finally:
-        raw_conn.close()
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.executescript(schema_sql)
 
     df_fund = pd.read_csv(PROCESSED_DIR / "01_fund_master.csv")
     df_nav = pd.read_csv(PROCESSED_DIR / "02_nav_history.csv")
@@ -85,6 +130,7 @@ def main() -> None:
             "date_key": to_date_key(df_nav["date"]),
             "nav": df_nav["nav"],
             "is_filled": df_nav["is_filled"],
+            "daily_return_pct": daily_return_pct(df_nav),
         }
     )
 
@@ -205,31 +251,10 @@ def main() -> None:
         ("fact_benchmark", df_bench_load, "10_benchmark_indices.csv"),
     ]
 
-    for table_name, df_to_load, _ in table_loads:
-        df_to_load.to_sql(table_name, engine, if_exists="append", index=False, chunksize=5000)
-
-    print("Verification:")
-    with engine.connect() as conn:
-        for table_name, df_to_load, raw_filename in table_loads:
-            db_count = conn.execute(text(f"SELECT COUNT(*) FROM {table_name}")).scalar_one()
-            cleaned_count = len(df_to_load)
-            raw_count = (
-                len(pd.read_csv(RAW_DIR / raw_filename)) if raw_filename is not None else "N/A"
-            )
-            status = "PASS" if db_count == cleaned_count else "FAIL"
-            note = (
-                " (larger than raw due to calendar forward-fill)"
-                if table_name == "fact_nav"
-                else ""
-            )
-            print(
-                f"{table_name}: db={db_count}, cleaned={cleaned_count}, raw={raw_count} -> {status}{note}"
-            )
-
-        fk_violations = conn.execute(text("PRAGMA foreign_key_check")).fetchall()
-        print(f"PRAGMA foreign_key_check violations: {len(fk_violations)}")
-        if fk_violations:
-            print(fk_violations)
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        write_tables(conn, table_loads)
+        verify_load(conn, table_loads)
 
 
 if __name__ == "__main__":

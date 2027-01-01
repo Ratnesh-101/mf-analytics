@@ -12,35 +12,36 @@
       "Very High"
     ]
   },
-  "ranking_criterion": "Sharpe ratio (Rf = 6.5%)",
+  "ranking_criterion": "Sharpe ratio (Rf = 0)",
+  "scorecard_rf_rate_pct": 6.5,
   "recommendations": {
     "Low": [
       {
         "pick": 1,
         "scheme_name": "ICICI Pru Liquid Fund - Regular - Growth",
         "risk_grade": "Low",
-        "sharpe": 0.5,
+        "sharpe": 13.66,
         "cagr_3yr_pct": 7.06,
         "expense_ratio_pct": 0.74,
-        "max_drawdown_pct": -0.1
+        "max_drawdown_pct": -2.62
       },
       {
         "pick": 2,
         "scheme_name": "Kotak Liquid Fund - Regular - Growth",
         "risk_grade": "Low",
-        "sharpe": -0.09,
+        "sharpe": 12.57,
         "cagr_3yr_pct": 6.56,
         "expense_ratio_pct": 0.6,
-        "max_drawdown_pct": -0.12
+        "max_drawdown_pct": -3.81
       },
       {
         "pick": 3,
-        "scheme_name": "SBI Magnum Gilt Fund - Regular Plan - Growth",
+        "scheme_name": "ABSL Liquid Fund - Regular - Growth",
         "risk_grade": "Low",
-        "sharpe": -0.23,
-        "cagr_3yr_pct": 5.56,
-        "expense_ratio_pct": 0.77,
-        "max_drawdown_pct": -4.33
+        "sharpe": 12.02,
+        "cagr_3yr_pct": 6.08,
+        "expense_ratio_pct": 0.79,
+        "max_drawdown_pct": -3.66
       }
     ],
     "Moderate": [
@@ -48,28 +49,28 @@
         "pick": 1,
         "scheme_name": "Mirae Asset Large Cap Fund - Regular - Growth",
         "risk_grade": "Moderate",
-        "sharpe": 1.45,
+        "sharpe": 1.91,
         "cagr_3yr_pct": 31.5,
         "expense_ratio_pct": 1.46,
-        "max_drawdown_pct": -11.27
+        "max_drawdown_pct": -17.07
       },
       {
         "pick": 2,
         "scheme_name": "Kotak Flexicap Fund - Regular - Growth",
         "risk_grade": "Moderately High",
-        "sharpe": 1.31,
+        "sharpe": 1.72,
         "cagr_3yr_pct": 25.41,
         "expense_ratio_pct": 1.45,
-        "max_drawdown_pct": -12.97
+        "max_drawdown_pct": -19.5
       },
       {
         "pick": 3,
         "scheme_name": "SBI Bluechip Fund - Regular Plan - Growth",
         "risk_grade": "Moderate",
-        "sharpe": 1.21,
+        "sharpe": 1.68,
         "cagr_3yr_pct": 28.19,
         "expense_ratio_pct": 1.54,
-        "max_drawdown_pct": -15.01
+        "max_drawdown_pct": -21.7
       }
     ],
     "High": [
@@ -77,28 +78,28 @@
         "pick": 1,
         "scheme_name": "Mirae Asset Tax Saver Fund - Regular - Growth",
         "risk_grade": "High",
-        "sharpe": 1.23,
+        "sharpe": 1.6,
         "cagr_3yr_pct": 23.39,
         "expense_ratio_pct": 1.6,
-        "max_drawdown_pct": -16.4
+        "max_drawdown_pct": -22.62
       },
       {
         "pick": 2,
         "scheme_name": "ICICI Pru Midcap Fund - Regular - Growth",
         "risk_grade": "High",
-        "sharpe": 1.18,
+        "sharpe": 1.52,
         "cagr_3yr_pct": 29.65,
         "expense_ratio_pct": 1.36,
-        "max_drawdown_pct": -18.19
+        "max_drawdown_pct": -21.84
       },
       {
         "pick": 3,
         "scheme_name": "DSP Midcap Fund - Regular - Growth",
         "risk_grade": "High",
-        "sharpe": 1.13,
+        "sharpe": 1.5,
         "cagr_3yr_pct": 23.89,
         "expense_ratio_pct": 1.61,
-        "max_drawdown_pct": -17.25
+        "max_drawdown_pct": -26.99
       }
     ]
   },

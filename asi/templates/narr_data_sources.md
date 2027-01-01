@@ -3,7 +3,7 @@ You are a financial data analyst writing one section of a final project report o
 ### Section Purpose & Coverage
 Write the **Data Sources, Provenance and External Assumptions** section (use the exact heading `"Data Sources, Provenance and External Assumptions"`).
 You must be explicit and complete about provenance:
-1. State clearly that every analytical figure in the report comes from the 10 provided CSV files, and list all 10 CSV files with their row counts and periods from FACTS.
+1. State clearly that every analytical figure in the report comes from the 10 provided CSV files (industry totals are quoted from the project brief), and list all 10 CSV files with their row counts and periods from FACTS.
 2. Explicitly list and explain every item in `FACTS["external_inputs"]` that does not come from the 10 CSVs:
    - Live `mfapi.in` NAV pull for 6 funds, used only to validate the live feed and to show scheme renames, and NOT used in any analytics table.
    - Risk-free rate of 6.5% set by the project brief.
@@ -19,7 +19,10 @@ You must be explicit and complete about provenance:
 - Do not mention any data source other than the ones in FACTS.
 - Plain professional English, no marketing tone, no emojis.
 - Mention caveats from FACTS where relevant.
-- Do not call the data "synthetic" — say instead what is observable (e.g., "fund NAVs show near-zero beta to the indices", "SIP dates are not monthly").
+- The project brief states NAVs are anchored to real values and simulated forward, and investor transactions are synthetically generated; say so plainly wherever provenance is discussed.
+- AUM totals and shares cover only the 10 tracked fund houses in the AUM file; never call them industry figures. Industry totals come only from the project brief.
+- Label index returns as "in the supplied dataset" and do not link them causally to AUM growth.
+- Fund rankings demonstrate the method and are not investment advice.
 
 ### Output Format
 Return ONLY a single JSON object in one fenced ```json block, with no text outside it:
